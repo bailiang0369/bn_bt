@@ -1984,6 +1984,21 @@ for _bar, _tag in ((2, "h60b2wd"), (3, "h60b3wd")):
              "PAYOUTS": "0.853,0.85", "OUT_PREFIX": _tag},
     )
 
+# 诊断：同一新引擎跑全周 h30，与现役 h30sig 58.79% 对撞，定位差异来自引擎还是时段拆分。
+PROJECTS["h30alldiag"] = dict(
+    slug="byh850515/h30-all-diagnostic",
+    title="H30 All Diagnostic",
+    entry="morph.h10_sessionthr",
+    enable_internet=True,
+    dataset_sources=[],
+    env={"SESSION_MODE": "0", "WORKDAY_ONLY": "0", "HORIZON": "30",
+         "SEEDS": "42,43,44,45,46", "ROUNDS": "2000", "WIN_DAYS": "2400", "STRIDE": "30",
+         "ES_FRAC": "0.05", "THR_FRAC": "0.10",
+         "START_MONTH": "2026-01", "END_MONTH": "2026-10",
+         "TPD_LIST": "1,2,4,8", "PRIMARY_TPD": "4",
+         "PAYOUTS": "0.853,0.85", "OUT_PREFIX": "h30all"},
+)
+
 # 周末 h30 直测：与 h30wd2400 同配置（2400 天窗 + STRIDE=30），只换 WEEKEND_ONLY=1。
 # 目的：核实"h30 周末没 edge"的反推，不用于运营（周末已有 h3 63.24%@123.7单碾压）。
 PROJECTS["h30we"] = dict(
