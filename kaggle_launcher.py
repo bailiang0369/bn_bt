@@ -1966,6 +1966,24 @@ PROJECTS["h60wd2400"] = dict(
          "PAYOUTS": "0.853,0.85", "OUT_PREFIX": "h60wd2400"},
 )
 
+# h60 用 2m/3m 真 K 线重采样（BAR>1），检验 1m bar 是否噪声过大。
+# 复用现役 to_bar/build_bar（真 OHLCV 聚合），2400 天窗 + STRIDE=HORIZON/BAR。
+for _bar, _tag in ((2, "h60b2wd"), (3, "h60b3wd")):
+    PROJECTS[_tag] = dict(
+        slug=f"byh850515/{_tag}-h60",
+        title=f"{_tag.upper()} H60 Bar{_bar} Weekday",
+        entry="morph.h10_sessionthr",
+        enable_internet=True,
+        dataset_sources=[],
+        env={"SESSION_MODE": "0", "WORKDAY_ONLY": "1", "HORIZON": "60", "BAR": str(_bar),
+             "SEEDS": "42,43,44,45,46", "ROUNDS": "2000", "WIN_DAYS": "2400",
+             "STRIDE": str(60 // _bar),
+             "ES_FRAC": "0.05", "THR_FRAC": "0.10",
+             "START_MONTH": "2026-01", "END_MONTH": "2026-11",
+             "TPD_LIST": "2,4,6,8", "PRIMARY_TPD": "4",
+             "PAYOUTS": "0.853,0.85", "OUT_PREFIX": _tag},
+    )
+
 # 2026-11-29：把 notebook 的工作日分时段相对阈值迁到 1m bar 的 H5/H10/H15，
 # 目标是在工作日拿到稳定单量（H30/H60 的 15m/5m bar 单量天花板太低）。
 PROJECTS["wdshort"] = dict(

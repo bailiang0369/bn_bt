@@ -44,6 +44,8 @@ except AttributeError:
 
 log = hs.log
 HORIZON = int(os.environ.get("HORIZON", "10"))
+# BAR>1：1m → bar 分钟真 K 线重采样（复用现役 h10_signal.to_bar/build_bar，不碰源文件）
+BAR = int(os.environ.get("BAR", "1"))
 SEEDS = [int(s) for s in os.environ.get("SEEDS", "42,43,44,45,46").split(",") if s.strip()]
 ROUNDS = int(os.environ.get("ROUNDS", "2000"))
 WIN_DAYS = int(os.environ.get("WIN_DAYS", "1460"))
@@ -54,7 +56,7 @@ END_MONTH = os.environ.get("END_MONTH", "2026-11")
 TPD_LIST = [float(x) for x in os.environ.get("TPD_LIST", "2,5,8,15").split(",") if x.strip()]
 PRIMARY_TPD = float(os.environ.get("PRIMARY_TPD", "8"))
 PAYOUTS = [float(x) for x in os.environ.get("PAYOUTS", "0.80,0.828").split(",") if x.strip()]
-BARS_PER_DAY = int(os.environ.get("BARS_PER_DAY", "1440"))
+BARS_PER_DAY = int(os.environ.get("BARS_PER_DAY", str(1440 // BAR)))
 STRIDE = int(os.environ.get("STRIDE", "1"))
 SESSION_MODE = os.environ.get("SESSION_MODE", "1") == "1"
 # 2026-11-29 用户核心目标：工作日也能稳定出单。WORKDAY_ONLY=1 时训练/测试
@@ -106,7 +108,13 @@ def hit_from_scores(s: np.ndarray, ct_te: np.ndarray, thr: np.ndarray) -> np.nda
 
 def main() -> None:
     raw = kl.load_raw()
-    df, feats = kl.build(raw)
+    if BAR > 1:
+        raw = hs.to_bar(raw, BAR)
+        df, feats = hs.build_bar(raw, BAR)
+        log(f"bar={BAR}m 真 K 线重采样 | 特征 {len(feats)} 列 | HORIZON={HORIZON}m "
+            f"= {HORIZON / BAR:g} 步 | BARS_PER_DAY={BARS_PER_DAY}")
+    else:
+        df, feats = kl.build(raw)
     df, feats = hs.add_flow(df, feats)
     df = add_target(df, HORIZON).filter(
         pl.col("target").is_not_null() & pl.col("close").is_not_null()).sort("close_time")
