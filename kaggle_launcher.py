@@ -1856,6 +1856,20 @@ PROJECTS["h10sess"] = dict(
          "TPD_LIST": "2,5,8,15", "PRIMARY_TPD": "8", "PAYOUTS": "0.80,0.828"},
 )
 
+# 基线对照：同一新文件、SESSION_MODE=0（全天一个阈值），与 h10sess 分时段版对撞。
+# 注意：这是**验证新文件本身的口径保真**，不是重跑现役 h10_signal.py。
+PROJECTS["h10sessbase"] = dict(
+    slug="byh850515/h10-session-baseline",
+    title="H10 Session Baseline",
+    entry="morph.h10_sessionthr",
+    enable_internet=True,
+    dataset_sources=[],
+    env={"SESSION_MODE": "0", "HORIZON": "10", "SEEDS": "42,43,44,45,46",
+         "ROUNDS": "2000", "WIN_DAYS": "1460", "ES_FRAC": "0.05", "THR_FRAC": "0.10",
+         "START_MONTH": "2026-01", "END_MONTH": "2026-11",
+         "TPD_LIST": "2,5,8,15", "PRIMARY_TPD": "8", "PAYOUTS": "0.80,0.828"},
+)
+
 # 2026-11-29：把 notebook 的工作日分时段相对阈值迁到 1m bar 的 H5/H10/H15，
 # 目标是在工作日拿到稳定单量（H30/H60 的 15m/5m bar 单量天花板太低）。
 PROJECTS["wdshort"] = dict(
