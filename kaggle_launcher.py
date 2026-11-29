@@ -1902,6 +1902,22 @@ for _h, _tag in ((15, "h15wd"), (30, "h30wd")):
              "OUT_PREFIX": _tag},
     )
 
+# 2026-11-29 修正：h30 工作日必须用 §37 验证过的 2400 天窗 + STRIDE=30（1460 天窗被 §37 明确否掉），
+# SESSION_MODE=0 与 §37 现役口径一致，只加 WORKDAY_ONLY=1。TEST 只在工作日下单。
+PROJECTS["h30wd2400"] = dict(
+    slug="byh850515/h30-weekday-2400-correct",
+    title="H30 Weekday 2400 Correct",
+    entry="morph.h10_sessionthr",
+    enable_internet=True,
+    dataset_sources=[],
+    env={"SESSION_MODE": "0", "WORKDAY_ONLY": "1", "HORIZON": "30",
+         "SEEDS": "42,43,44,45,46", "ROUNDS": "2000", "WIN_DAYS": "2400", "STRIDE": "30",
+         "ES_FRAC": "0.05", "THR_FRAC": "0.10",
+         "START_MONTH": "2026-01", "END_MONTH": "2026-11",
+         "TPD_LIST": "1,2,4", "PRIMARY_TPD": "2",
+         "PAYOUTS": "0.853,0.85", "OUT_PREFIX": "h30wd2400"},
+)
+
 # 2026-11-29：把 notebook 的工作日分时段相对阈值迁到 1m bar 的 H5/H10/H15，
 # 目标是在工作日拿到稳定单量（H30/H60 的 15m/5m bar 单量天花板太低）。
 PROJECTS["wdshort"] = dict(
