@@ -1984,6 +1984,34 @@ for _bar, _tag in ((2, "h60b2wd"), (3, "h60b3wd")):
              "PAYOUTS": "0.853,0.85", "OUT_PREFIX": _tag},
     )
 
+# h15 专模效应验证：周末专模 + 全周诊断（工作日专模已有 h15wd2400: 61.97%@tpd6）
+PROJECTS["h15we"] = dict(
+    slug="byh850515/h15-weekend-direct",
+    title="H15 Weekend Direct",
+    entry="morph.h10_sessionthr",
+    enable_internet=True,
+    dataset_sources=[],
+    env={"SESSION_MODE": "0", "WEEKEND_ONLY": "1", "HORIZON": "15",
+         "SEEDS": "42,43,44,45,46", "ROUNDS": "2000", "WIN_DAYS": "2400", "STRIDE": "15",
+         "ES_FRAC": "0.05", "THR_FRAC": "0.10",
+         "START_MONTH": "2026-01", "END_MONTH": "2026-10",
+         "TPD_LIST": "2,4,6,8", "PRIMARY_TPD": "6",
+         "PAYOUTS": "0.838,0.853", "OUT_PREFIX": "h15we"},
+)
+PROJECTS["h15alldiag"] = dict(
+    slug="byh850515/h15-all-diagnostic",
+    title="H15 All Diagnostic",
+    entry="morph.h10_sessionthr",
+    enable_internet=True,
+    dataset_sources=[],
+    env={"SESSION_MODE": "0", "WORKDAY_ONLY": "0", "HORIZON": "15",
+         "SEEDS": "42,43,44,45,46", "ROUNDS": "2000", "WIN_DAYS": "2400", "STRIDE": "15",
+         "ES_FRAC": "0.05", "THR_FRAC": "0.10",
+         "START_MONTH": "2026-01", "END_MONTH": "2026-10",
+         "TPD_LIST": "2,4,6,8", "PRIMARY_TPD": "6",
+         "PAYOUTS": "0.838,0.853", "OUT_PREFIX": "h15all"},
+)
+
 # 诊断：同一新引擎跑全周 h30，与现役 h30sig 58.79% 对撞，定位差异来自引擎还是时段拆分。
 PROJECTS["h30alldiag"] = dict(
     slug="byh850515/h30-all-diagnostic",
