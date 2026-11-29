@@ -119,7 +119,8 @@ def main() -> None:
         f"{df.height:,} 行 | {df['ym'].min()}~{df['ym'].max()} | CODE_REV={hs.CODE_REV}")
 
     months = [m for m in sorted(df["ym"].unique().to_list()) if START_MONTH <= m <= END_MONTH]
-    per_tpd: dict[float, dict[str, list]] = {t: dict(s=[], y=[], d=[], h=[], mon=[]) for t in TPD_LIST}
+    per_tpd: dict[float, dict[str, list]] = {
+        t: dict(s=[], y=[], d=[], h=[], mon=[], ct=[]) for t in TPD_LIST}
     rows = []
     for m in months:
         m_start = int(dt.datetime.strptime(m + "-01", "%Y-%m-%d")
@@ -194,6 +195,7 @@ def main() -> None:
             per_tpd[tpd]["y"].append(y[hit])
             per_tpd[tpd]["d"].append(days[hit])
             per_tpd[tpd]["h"].append(hours[hit])
+            per_tpd[tpd]["ct"].append(ct_ms[hit])
             per_tpd[tpd]["mon"].append(win)
             if tpd == PRIMARY_TPD:
                 line += f" | {nb / nd:.1f}单/天 胜率={win * 100:.2f}%"
@@ -221,6 +223,20 @@ def main() -> None:
         print(f"{tpd:>8.1f}{len(w) / nd_all:>10.1f}{len(w):>7d}{win * 100:>8.2f}%{se * 100:>6.2f}%"
               f"{evs}{mon.min() * 100:>7.2f}%{mon.std() * 100:>6.2f}pp"
               f"{int((mon < .5).sum()):>5}/{len(mon)}{rmin * 100:>10.1f}%{rbad * 100:>8.1f}%")
+    # 逐单落盘（供多周期组合离线精确对撞；只存时间戳/方向/胜负，体积极小）
+    work = Path(os.environ.get("WORK_DIR", "/kaggle/working"))
+    tag_pref = os.environ.get("OUT_PREFIX", "sessh")
+    for tpd in TPD_LIST:
+        p = per_tpd[tpd]
+        if not p["ct"]:
+            continue
+        pl.DataFrame({
+            "close_time": np.concatenate(p["ct"]),
+            "dir": (np.concatenate(p["s"]) > 0).astype(np.int8),
+            "win": ((np.concatenate(p["s"]) > 0).astype(int) == np.concatenate(p["y"])).astype(np.int8),
+        }).write_parquet(str(work / f"{tag_pref}_h{HORIZON}_tpd{tpd:g}.parquet"))
+        log(f"逐单落盘 {tag_pref}_h{HORIZON}_tpd{tpd:g}.parquet: {len(p['ct'])} 单")
+
     p = per_tpd[PRIMARY_TPD]
     if p["mon"]:
         print(f"\n[主操作点 tpd={PRIMARY_TPD:g}] 逐月胜率：")

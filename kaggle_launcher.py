@@ -1884,6 +1884,24 @@ PROJECTS["h10sesswd"] = dict(
          "TPD_LIST": "2,5,8,15", "PRIMARY_TPD": "8", "PAYOUTS": "0.80,0.828"},
 )
 
+# 工作日多周期低单量组合：h15/h30 各跑 tpd=1,2（h10 工作日已有 tpd=2/5），
+# 逐单落盘供离线精确对撞组合胜率。窗口与 h10sesswd 完全一致（1460/5%/10%/5seed）。
+for _h, _tag in ((15, "h15wd"), (30, "h30wd")):
+    PROJECTS[_tag] = dict(
+        slug=f"byh850515/{_tag}-session-tpd12",
+        title=f"{_tag.upper()} Session TPD12",
+        entry="morph.h10_sessionthr",
+        enable_internet=True,
+        dataset_sources=[],
+        env={"SESSION_MODE": "1", "WORKDAY_ONLY": "1", "HORIZON": str(_h),
+             "SEEDS": "42,43,44,45,46", "ROUNDS": "2000", "WIN_DAYS": "1460",
+             "ES_FRAC": "0.05", "THR_FRAC": "0.10",
+             "START_MONTH": "2026-01", "END_MONTH": "2026-11",
+             "TPD_LIST": "1,2", "PRIMARY_TPD": "2",
+             "PAYOUTS": ("0.838,0.853" if _h == 15 else "0.853,0.85"),
+             "OUT_PREFIX": _tag},
+    )
+
 # 2026-11-29：把 notebook 的工作日分时段相对阈值迁到 1m bar 的 H5/H10/H15，
 # 目标是在工作日拿到稳定单量（H30/H60 的 15m/5m bar 单量天花板太低）。
 PROJECTS["wdshort"] = dict(
