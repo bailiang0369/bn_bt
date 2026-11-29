@@ -2012,6 +2012,21 @@ PROJECTS["h15alldiag"] = dict(
          "PAYOUTS": "0.838,0.853", "OUT_PREFIX": "h15all"},
 )
 
+# 上线前确认：h15 工作日专模 tpd=6 用 STRIDE=1 全量重跑（STRIDE=15 时 61.97%@6.1单/天）。
+PROJECTS["h15wdS1"] = dict(
+    slug="byh850515/h15-weekday-stride1",
+    title="H15 Weekday Stride1",
+    entry="morph.h10_sessionthr",
+    enable_internet=True,
+    dataset_sources=[],
+    env={"SESSION_MODE": "0", "WORKDAY_ONLY": "1", "HORIZON": "15",
+         "SEEDS": "42,43,44,45,46", "ROUNDS": "2000", "WIN_DAYS": "2400", "STRIDE": "1",
+         "ES_FRAC": "0.05", "THR_FRAC": "0.10",
+         "START_MONTH": "2026-01", "END_MONTH": "2026-11",
+         "TPD_LIST": "4,6", "PRIMARY_TPD": "6",
+         "PAYOUTS": "0.838,0.853", "OUT_PREFIX": "h15wdS1"},
+)
+
 # 上线前确认：h30 工作日专模 tpd=8 用 STRIDE=1 全量重跑，与 STRIDE=30 的结果对撞。
 # §45.2.2 教训：STRIDE=H 聚合胜率近似等价但月度稳定性不等价，必须全量确认。
 PROJECTS["h30wdS1"] = dict(
