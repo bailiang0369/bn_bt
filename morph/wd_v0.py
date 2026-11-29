@@ -123,7 +123,9 @@ def _monthly_rows(sdf: pl.DataFrame, n_days: int, cd: int, version: str, token: 
         return []
     sub = sdf[ns_cooldown(sdf["dt"].to_numpy(), cd)]
     rows = []
-    for ym, g in sub.group_by("ym", maintain_order=True):
+    for key, g in sub.group_by("ym", maintain_order=True):
+        # Polars group_by 迭代返回 (key_tuple, df)，需解包成标量否则 CSV 报 nested data
+        ym = key[0] if isinstance(key, tuple) else key
         w = float(g["win"].mean())
         ev = w * payout - (1.0 - w)
         rows.append(dict(version=version, token=token, ym=ym, n=g.height,
@@ -175,6 +177,8 @@ def main() -> None:
         for token in SYMBOLS:
             sdf, n_days = run_v0(ver, token, paths[token], test_start=start)
             results[(ver, token)] = (sdf, n_days)
+            sdf.write_parquet(str(WORK / f"wd_v0_{ver}_{token}.parquet"))
+            log(f"落盘逐笔 wd_v0_{ver}_{token}.parquet: {sdf.height} 单")
             gc.collect()
 
     # ---- 1. 汇总表（notebook 原口径）----
