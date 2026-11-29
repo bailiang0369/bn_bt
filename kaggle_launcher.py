@@ -1918,6 +1918,22 @@ PROJECTS["h30wd2400"] = dict(
          "PAYOUTS": "0.853,0.85", "OUT_PREFIX": "h30wd2400"},
 )
 
+# h30 工作日高单量档扫描：tpd=2 已 65.95%@1.4单/天，tpd=4 64.86%@3.6单/天，
+# 按单调曲线 tpd=6/8 预计仍在 60%+，实测确认（2400 天窗 + STRIDE=30 不变）。
+PROJECTS["h30wdhi"] = dict(
+    slug="byh850515/h30-weekday-high-tpd",
+    title="H30 Weekday High TPD",
+    entry="morph.h10_sessionthr",
+    enable_internet=True,
+    dataset_sources=[],
+    env={"SESSION_MODE": "0", "WORKDAY_ONLY": "1", "HORIZON": "30",
+         "SEEDS": "42,43,44,45,46", "ROUNDS": "2000", "WIN_DAYS": "2400", "STRIDE": "30",
+         "ES_FRAC": "0.05", "THR_FRAC": "0.10",
+         "START_MONTH": "2026-01", "END_MONTH": "2026-11",
+         "TPD_LIST": "4,6,8,12", "PRIMARY_TPD": "8",
+         "PAYOUTS": "0.853,0.85", "OUT_PREFIX": "h30wdhi"},
+)
+
 # 2026-11-29：把 notebook 的工作日分时段相对阈值迁到 1m bar 的 H5/H10/H15，
 # 目标是在工作日拿到稳定单量（H30/H60 的 15m/5m bar 单量天花板太低）。
 PROJECTS["wdshort"] = dict(
