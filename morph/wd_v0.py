@@ -109,7 +109,7 @@ def _make_ensure_parquet(ns):
         if missing:
             raise SystemExit(f"{token} 源数据缺列: {sorted(missing)}（实际列={df.columns}）")
         df = df.unique(subset=["close_time"], keep="last").sort("close_time")
-        df.select(sorted(cols_needed)).sink_parquet(str(out))
+        df.select(sorted(cols_needed)).write_parquet(str(out))
         log(f"合并完成 {out.name}: {df.height:,} 行")
         return str(out)
 
