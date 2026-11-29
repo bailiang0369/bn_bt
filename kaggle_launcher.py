@@ -1842,6 +1842,18 @@ for _h, _pay in ((5, "0.818,0.838"), (10, "0.80,0.828"), (15, "0.838,0.853")):
 # 外部 notebook（事件合约test.ipynb）工作日 H30/H60 v0 复核（2026-11-29）。
 # 该 notebook 全程 dow<=5 只在工作日回测，汇总 59.4%@8.17单/工作日(H30 Cd3m)；
 # 本内核加逐月明细 / 2026-11 单月 / H30+H60 组合按天单量分布，判断是否值得当"每天几单"运营点。
+# 2026-11-29：把 notebook 的工作日分时段相对阈值迁到 1m bar 的 H5/H10/H15，
+# 目标是在工作日拿到稳定单量（H30/H60 的 15m/5m bar 单量天花板太低）。
+PROJECTS["wdshort"] = dict(
+    slug="byh850515/wd-short-h5-h10-h15",
+    title="Weekday Short H5 H10 H15 Session Threshold",
+    entry="morph.wd_short",
+    enable_internet=True,
+    dataset_sources=[],
+    env={"HORIZONS": "5,10,15", "TOP_PCTS": "1.0,2.0", "SEEDS": "42,101,202",
+         "START_MONTH": "2025-07", "END_MONTH": "2026-11", "PAYOUT": "0.85"},
+)
+
 PROJECTS["wdv0"] = dict(
     slug="byh850515/weekday-h30-h60-v0-recheck",
     title="Weekday H30 H60 v0 Recheck",
