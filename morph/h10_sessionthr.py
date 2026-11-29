@@ -57,6 +57,9 @@ PAYOUTS = [float(x) for x in os.environ.get("PAYOUTS", "0.80,0.828").split(",") 
 BARS_PER_DAY = int(os.environ.get("BARS_PER_DAY", "1440"))
 STRIDE = int(os.environ.get("STRIDE", "1"))
 SESSION_MODE = os.environ.get("SESSION_MODE", "1") == "1"
+# 2026-11-29 用户核心目标：工作日也能稳定出单。WORKDAY_ONLY=1 时训练/测试
+# 都只保留 UTC 周一~周五（与 notebook dow<=5 同口径），看分时段阈值能否守住胜率。
+WORKDAY_ONLY = os.environ.get("WORKDAY_ONLY", "0") == "1"
 ASYM = os.environ.get("ASYM", "0") == "1"
 LGB_REG = os.environ.get("LGB_REG", "base").strip().lower()
 if LGB_REG not in hs.LGB_PRESETS:
@@ -81,7 +84,8 @@ def session_thresholds(pth: np.ndarray, ct_th: np.ndarray, tpd: float, q_all: fl
     的分数分布挑同样比例」，从而让工作日非高峰时段也有单，而不是被全局高分时段吃掉。
     """
     if not SESSION_MODE:
-        return np.array([q_all])
+        # 修复：基线分支要返回「分位对应的 |p-.5| 值」，不是分位本身
+        return np.array([np.quantile(np.abs(pth - .5), q_all)])
     s_th = session_ids(ct_th)
     out = np.full(3, np.quantile(np.abs(pth - .5), q_all), dtype=np.float64)
     for sid in (0, 1, 2):
@@ -106,10 +110,13 @@ def main() -> None:
     df, feats = hs.add_flow(df, feats)
     df = add_target(df, HORIZON).filter(
         pl.col("target").is_not_null() & pl.col("close").is_not_null()).sort("close_time")
+    if WORKDAY_ONLY:
+        # 严格因果：dow 由 bar 自身时间戳决定，无前视；训练/验证/test 同步过滤
+        df = df.filter(pl.col("close_time").cast(pl.Datetime("ms")).dt.weekday() <= 5)
     df = df.with_columns(
         pl.col("close_time").cast(pl.Datetime("ms")).dt.strftime("%Y-%m").alias("ym"))
-    log(f"SESSION_MODE={SESSION_MODE} | 特征 {len(feats)} 列 | {df.height:,} 行 | "
-        f"{df['ym'].min()}~{df['ym'].max()} | CODE_REV={hs.CODE_REV}")
+    log(f"SESSION_MODE={SESSION_MODE} WORKDAY_ONLY={WORKDAY_ONLY} | 特征 {len(feats)} 列 | "
+        f"{df.height:,} 行 | {df['ym'].min()}~{df['ym'].max()} | CODE_REV={hs.CODE_REV}")
 
     months = [m for m in sorted(df["ym"].unique().to_list()) if START_MONTH <= m <= END_MONTH]
     per_tpd: dict[float, dict[str, list]] = {t: dict(s=[], y=[], d=[], h=[], mon=[]) for t in TPD_LIST}
