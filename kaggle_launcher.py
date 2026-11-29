@@ -1950,6 +1950,22 @@ PROJECTS["h15wd2400"] = dict(
          "PAYOUTS": "0.838,0.853", "OUT_PREFIX": "h15wd2400"},
 )
 
+# h60 工作日：1m bar 密集特征（与 h30 同构），2400 天窗 + STRIDE=60。
+# 赔率 0.85/0.853（h60 全平台 >=0.85，用户确认）；若胜率接近 h30 则日收益更优。
+PROJECTS["h60wd2400"] = dict(
+    slug="byh850515/h60-weekday-2400",
+    title="H60 Weekday 2400",
+    entry="morph.h10_sessionthr",
+    enable_internet=True,
+    dataset_sources=[],
+    env={"SESSION_MODE": "0", "WORKDAY_ONLY": "1", "HORIZON": "60",
+         "SEEDS": "42,43,44,45,46", "ROUNDS": "2000", "WIN_DAYS": "2400", "STRIDE": "60",
+         "ES_FRAC": "0.05", "THR_FRAC": "0.10",
+         "START_MONTH": "2026-01", "END_MONTH": "2026-11",
+         "TPD_LIST": "2,4,6,8", "PRIMARY_TPD": "4",
+         "PAYOUTS": "0.853,0.85", "OUT_PREFIX": "h60wd2400"},
+)
+
 # 2026-11-29：把 notebook 的工作日分时段相对阈值迁到 1m bar 的 H5/H10/H15，
 # 目标是在工作日拿到稳定单量（H30/H60 的 15m/5m bar 单量天花板太低）。
 PROJECTS["wdshort"] = dict(
