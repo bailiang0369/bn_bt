@@ -1845,7 +1845,7 @@ for _h, _pay in ((5, "0.818,0.838"), (10, "0.80,0.828"), (15, "0.838,0.853")):
 # 2026-11-29：把 notebook 的工作日分时段相对阈值迁到 1m bar 的 H5/H10/H15，
 # 目标是在工作日拿到稳定单量（H30/H60 的 15m/5m bar 单量天花板太低）。
 PROJECTS["wdshort"] = dict(
-    slug="byh850515/wd-short-h5-h10-h15",
+    slug="byh850515/weekday-short-h5-h10-h15-session-threshold",
     title="Weekday Short H5 H10 H15 Session Threshold",
     entry="morph.wd_short",
     enable_internet=True,

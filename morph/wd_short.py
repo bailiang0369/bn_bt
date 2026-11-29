@@ -102,10 +102,10 @@ def _inject_configs(ns):
             ns["V0_CONFIGS"][(tag, "BTC")] = dict(base, horizon_minutes=h, top_pct=tp)
 
 
-def _daily_stats(sdf, cd=30):
+def _daily_stats(sdf, cd, cooldown_fn):
     if sdf.height == 0:
         return dict(days=0)
-    sub = sdf[ns["apply_time_cooldown"](sdf["dt"].to_numpy(), cd)]
+    sub = sdf[cooldown_fn(sdf["dt"].to_numpy(), cd)]
     daily = sub.group_by(pl.col("dt").dt.date().alias("day")).agg(pl.len().alias("n"))
     n = daily["n"].to_numpy()
     return dict(days=len(n), total=int(n.sum()), mean=round(float(n.mean()), 2),
@@ -173,7 +173,7 @@ def main():
     log("=" * 90)
     log("按天单量分布（cd=30m）")
     for (h, tp), (sdf, _) in results.items():
-        log(f"  H{h} tp{tp:g}: {_daily_stats(sdf, 30)}")
+        log(f"  H{h} tp{tp:g}: {_daily_stats(sdf, 30, ns['apply_time_cooldown'])}")
 
     log(f"完成，耗时 {time.time() - T0:.0f}s")
 
