@@ -62,6 +62,10 @@ SESSION_MODE = os.environ.get("SESSION_MODE", "1") == "1"
 # 2026-11-29 用户核心目标：工作日也能稳定出单。WORKDAY_ONLY=1 时训练/测试
 # 都只保留 UTC 周一~周五（与 notebook dow<=5 同口径），看分时段阈值能否守住胜率。
 WORKDAY_ONLY = os.environ.get("WORKDAY_ONLY", "0") == "1"
+# 周末专线：只保留 UTC 周六/周日（用于核实 h30 周末是否真的没 edge）
+WEEKEND_ONLY = os.environ.get("WEEKEND_ONLY", "0") == "1"
+if WORKDAY_ONLY and WEEKEND_ONLY:
+    raise SystemExit("WORKDAY_ONLY 和 WEEKEND_ONLY 不能同时为 1")
 ASYM = os.environ.get("ASYM", "0") == "1"
 LGB_REG = os.environ.get("LGB_REG", "base").strip().lower()
 if LGB_REG not in hs.LGB_PRESETS:
@@ -118,12 +122,13 @@ def main() -> None:
     df, feats = hs.add_flow(df, feats)
     df = add_target(df, HORIZON).filter(
         pl.col("target").is_not_null() & pl.col("close").is_not_null()).sort("close_time")
-    if WORKDAY_ONLY:
+    if WORKDAY_ONLY or WEEKEND_ONLY:
         # 严格因果：dow 由 bar 自身时间戳决定，无前视；训练/验证/test 同步过滤
-        df = df.filter(pl.col("close_time").cast(pl.Datetime("ms")).dt.weekday() <= 5)
+        wd = pl.col("close_time").cast(pl.Datetime("ms")).dt.weekday()
+        df = df.filter(wd <= 5) if WORKDAY_ONLY else df.filter(wd >= 6)
     df = df.with_columns(
         pl.col("close_time").cast(pl.Datetime("ms")).dt.strftime("%Y-%m").alias("ym"))
-    log(f"SESSION_MODE={SESSION_MODE} WORKDAY_ONLY={WORKDAY_ONLY} | 特征 {len(feats)} 列 | "
+    log(f"SESSION_MODE={SESSION_MODE} WORKDAY_ONLY={WORKDAY_ONLY} WEEKEND_ONLY={WEEKEND_ONLY} | 特征 {len(feats)} 列 | "
         f"{df.height:,} 行 | {df['ym'].min()}~{df['ym'].max()} | CODE_REV={hs.CODE_REV}")
 
     months = [m for m in sorted(df["ym"].unique().to_list()) if START_MONTH <= m <= END_MONTH]
