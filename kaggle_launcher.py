@@ -2012,6 +2012,22 @@ PROJECTS["h15alldiag"] = dict(
          "PAYOUTS": "0.838,0.853", "OUT_PREFIX": "h15all"},
 )
 
+# 上线前确认：h30 工作日专模 tpd=8 用 STRIDE=1 全量重跑，与 STRIDE=30 的结果对撞。
+# §45.2.2 教训：STRIDE=H 聚合胜率近似等价但月度稳定性不等价，必须全量确认。
+PROJECTS["h30wdS1"] = dict(
+    slug="byh850515/h30-weekday-stride1",
+    title="H30 Weekday Stride1",
+    entry="morph.h10_sessionthr",
+    enable_internet=True,
+    dataset_sources=[],
+    env={"SESSION_MODE": "0", "WORKDAY_ONLY": "1", "HORIZON": "30",
+         "SEEDS": "42,43,44,45,46", "ROUNDS": "2000", "WIN_DAYS": "2400", "STRIDE": "1",
+         "ES_FRAC": "0.05", "THR_FRAC": "0.10",
+         "START_MONTH": "2026-01", "END_MONTH": "2026-11",
+         "TPD_LIST": "2,4,8", "PRIMARY_TPD": "8",
+         "PAYOUTS": "0.853,0.85", "OUT_PREFIX": "h30wdS1"},
+)
+
 # 诊断：同一新引擎跑全周 h30，与现役 h30sig 58.79% 对撞，定位差异来自引擎还是时段拆分。
 PROJECTS["h30alldiag"] = dict(
     slug="byh850515/h30-all-diagnostic",
