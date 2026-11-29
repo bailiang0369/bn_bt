@@ -2012,6 +2012,23 @@ PROJECTS["h15alldiag"] = dict(
          "PAYOUTS": "0.838,0.853", "OUT_PREFIX": "h15all"},
 )
 
+# 上线前确认：h10 工作日专模 STRIDE=1 全量 + 逐单落盘（此前 h10-session-weekday 用 SESSION_MODE=1
+# 且无逐单落盘；分时段阈值已判负，此处用 SESSION_MODE=0 与现役同口径）。
+# h10 窗口保持 1460（§45.11 拉到 2400 判负），5 seeds，tpd=2/5/8。
+PROJECTS["h10wdS1"] = dict(
+    slug="byh850515/h10-weekday-stride1",
+    title="H10 Weekday Stride1",
+    entry="morph.h10_sessionthr",
+    enable_internet=True,
+    dataset_sources=[],
+    env={"SESSION_MODE": "0", "WORKDAY_ONLY": "1", "HORIZON": "10",
+         "SEEDS": "42,43,44,45,46", "ROUNDS": "2000", "WIN_DAYS": "1460", "STRIDE": "1",
+         "ES_FRAC": "0.05", "THR_FRAC": "0.10",
+         "START_MONTH": "2026-01", "END_MONTH": "2026-11",
+         "TPD_LIST": "2,5,8", "PRIMARY_TPD": "5",
+         "PAYOUTS": "0.82,0.80", "OUT_PREFIX": "h10wdS1"},
+)
+
 # 上线前确认：h15 工作日专模 tpd=6 用 STRIDE=1 全量重跑（STRIDE=15 时 61.97%@6.1单/天）。
 PROJECTS["h15wdS1"] = dict(
     slug="byh850515/h15-weekday-stride1",
