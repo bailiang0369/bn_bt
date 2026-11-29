@@ -90,10 +90,10 @@ def _make_ensure_parquet(ns):
             log(f"复用已合并 {out.name}")
             return str(out)
         assets = ok._assets(ok.KLINE_TAG)
-        names = [f"{token}_1m_klines_{y}.parquet" for y in range(2020, 2027)]
-        have = [n for n in names if n in assets]
+        # 与 notebook 原逻辑一致：资产名含 token 且为 parquet（实际形如 BTCUSDT_1m_klines_2024.parquet）
+        have = sorted(n for n in assets if token in n and n.endswith(".parquet"))
         if not have:
-            raise SystemExit(f"{ok.KLINE_TAG} 里没有 {token} 的 1m K 线")
+            raise SystemExit(f"{ok.KLINE_TAG} 里没有 {token} 的 1m K 线（资产={list(assets)}）")
         frames = []
         for n in have:
             p = ok.fetch(ok.KLINE_TAG, n)

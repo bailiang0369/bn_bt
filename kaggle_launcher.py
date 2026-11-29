@@ -1843,7 +1843,7 @@ for _h, _pay in ((5, "0.818,0.838"), (10, "0.80,0.828"), (15, "0.838,0.853")):
 # 该 notebook 全程 dow<=5 只在工作日回测，汇总 59.4%@8.17单/工作日(H30 Cd3m)；
 # 本内核加逐月明细 / 2026-11 单月 / H30+H60 组合按天单量分布，判断是否值得当"每天几单"运营点。
 PROJECTS["wdv0"] = dict(
-    slug="byh850515/wd-v0-recheck",
+    slug="byh850515/weekday-h30-h60-v0-recheck",
     title="Weekday H30 H60 v0 Recheck",
     entry="morph.wd_v0",
     enable_internet=True,
