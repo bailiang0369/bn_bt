@@ -1842,6 +1842,20 @@ for _h, _pay in ((5, "0.818,0.838"), (10, "0.80,0.828"), (15, "0.838,0.853")):
 # 外部 notebook（事件合约test.ipynb）工作日 H30/H60 v0 复核（2026-11-29）。
 # 该 notebook 全程 dow<=5 只在工作日回测，汇总 59.4%@8.17单/工作日(H30 Cd3m)；
 # 本内核加逐月明细 / 2026-11 单月 / H30+H60 组合按天单量分布，判断是否值得当"每天几单"运营点。
+# 2026-11-29：我们自己的 h10 特征 + 1460 天窗 + es/thr 因果框架，唯一改动=分时段阈值。
+# 新文件独立实现，**不改 h10_signal.py**。SESSION_MODE=0 基线对照 / 1 分时段。
+PROJECTS["h10sess"] = dict(
+    slug="byh850515/h10-session-threshold",
+    title="H10 Session Threshold",
+    entry="morph.h10_sessionthr",
+    enable_internet=True,
+    dataset_sources=[],
+    env={"SESSION_MODE": "1", "HORIZON": "10", "SEEDS": "42,43,44,45,46",
+         "ROUNDS": "2000", "WIN_DAYS": "1460", "ES_FRAC": "0.05", "THR_FRAC": "0.10",
+         "START_MONTH": "2026-01", "END_MONTH": "2026-11",
+         "TPD_LIST": "2,5,8,15", "PRIMARY_TPD": "8", "PAYOUTS": "0.80,0.828"},
+)
+
 # 2026-11-29：把 notebook 的工作日分时段相对阈值迁到 1m bar 的 H5/H10/H15，
 # 目标是在工作日拿到稳定单量（H30/H60 的 15m/5m bar 单量天花板太低）。
 PROJECTS["wdshort"] = dict(
