@@ -44,6 +44,8 @@ except AttributeError:
 
 log = hs.log
 HORIZON = int(os.environ.get("HORIZON", "10"))
+# 标的：kl.load_raw() 用 kl.SYMBOL（import 时从 env 固定），此处按 env 覆盖
+SYMBOL = os.environ.get("SYMBOL", "BTCUSDT")
 # BAR>1：1m → bar 分钟真 K 线重采样（复用现役 h10_signal.to_bar/build_bar，不碰源文件）
 BAR = int(os.environ.get("BAR", "1"))
 SEEDS = [int(s) for s in os.environ.get("SEEDS", "42,43,44,45,46").split(",") if s.strip()]
@@ -111,6 +113,7 @@ def hit_from_scores(s: np.ndarray, ct_te: np.ndarray, thr: np.ndarray) -> np.nda
 
 
 def main() -> None:
+    kl.SYMBOL = SYMBOL  # 覆盖模块级变量，使 kl.load_raw() 拉对应标的
     raw = kl.load_raw()
     if BAR > 1:
         raw = hs.to_bar(raw, BAR)

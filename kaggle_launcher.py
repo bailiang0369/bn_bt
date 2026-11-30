@@ -2012,6 +2012,23 @@ PROJECTS["h15alldiag"] = dict(
          "PAYOUTS": "0.838,0.853", "OUT_PREFIX": "h15all"},
 )
 
+# 2026-11-30 ETH 重测：用当前完整流程（49列+5seed+因果阈值+2400天窗+STRIDE=1）跑 ETH，
+# 与 BTC h15 工作日 63.65%@5.7单 对撞。ETH 赔率 0.838（15m）；全周+工作日双口径。
+for _tag, _wd in (("ethh15all", "0"), ("ethh15wd", "1")):
+    PROJECTS[_tag] = dict(
+        slug=f"byh850515/{_tag}-stride1",
+        title="ETH H15 " + ("Weekday" if _wd == "1" else "All") + " Stride1",
+        entry="morph.h10_sessionthr",
+        enable_internet=True,
+        dataset_sources=[],
+        env={"SYMBOL": "ETHUSDT", "SESSION_MODE": "0", "WORKDAY_ONLY": _wd,
+             "HORIZON": "15", "SEEDS": "42,43,44,45,46", "ROUNDS": "2000",
+             "WIN_DAYS": "2400", "STRIDE": "1", "ES_FRAC": "0.05", "THR_FRAC": "0.10",
+             "START_MONTH": "2026-01", "END_MONTH": "2026-11",
+             "TPD_LIST": "4,6", "PRIMARY_TPD": "6",
+             "PAYOUTS": "0.838,0.853", "OUT_PREFIX": _tag},
+    )
+
 # 2026-11-30 h5 补齐：历史 §43 是全周 STRIDE=5 探索值，需补 STRIDE=1 确认 + 工作日专模。
 PROJECTS["h5allS1"] = dict(
     slug="byh850515/h5-all-stride1",
