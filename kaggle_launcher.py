@@ -2012,6 +2012,23 @@ PROJECTS["h15alldiag"] = dict(
          "PAYOUTS": "0.838,0.853", "OUT_PREFIX": "h15all"},
 )
 
+# 2026-11-30：把当前 h10/h15/h30 的完整流程（49 列 K 线 + flow + LGBM 5 seeds + 1460 天窗
+# + es/thr 因果阈值 + STRIDE=1 全量 + tpd 评估）搬到 h3。此前 h3 的 K 线尝试是老 63 列 +
+# 60 轮 3 seed + 前视 topK 口径，与当前流程完全不同，用户要求同口径重测。
+PROJECTS["h3klineS1"] = dict(
+    slug="byh850515/h3-kline-current-pipeline",
+    title="H3 Kline Current Pipeline",
+    entry="morph.h10_sessionthr",
+    enable_internet=True,
+    dataset_sources=[],
+    env={"SESSION_MODE": "0", "WORKDAY_ONLY": "0", "HORIZON": "3",
+         "SEEDS": "42,43,44,45,46", "ROUNDS": "2000", "WIN_DAYS": "1460", "STRIDE": "1",
+         "ES_FRAC": "0.05", "THR_FRAC": "0.10",
+         "START_MONTH": "2026-01", "END_MONTH": "2026-11",
+         "TPD_LIST": "5,10,15,30", "PRIMARY_TPD": "15",
+         "PAYOUTS": "0.808,0.8", "OUT_PREFIX": "h3kline"},
+)
+
 # 上线前确认：h10 工作日专模 STRIDE=1 全量 + 逐单落盘（此前 h10-session-weekday 用 SESSION_MODE=1
 # 且无逐单落盘；分时段阈值已判负，此处用 SESSION_MODE=0 与现役同口径）。
 # h10 窗口保持 1460（§45.11 拉到 2400 判负），5 seeds，tpd=2/5/8。
