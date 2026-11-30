@@ -2012,6 +2012,26 @@ PROJECTS["h15alldiag"] = dict(
          "PAYOUTS": "0.838,0.853", "OUT_PREFIX": "h15all"},
 )
 
+# 2026-12-01 ETH h10/h30 当前流程重测（h15 已证全周可用 62.57%，工作日专模判负）。
+# 两组各全周+工作日，2400 天窗 STRIDE=1 5 seeds；赔率 h10=0.808, h30=0.853。
+for _hor, _tpds, _prim in ((10, "5,8", "8"), (30, "2,4,8", "4")):
+    for _wd in ("0", "1"):
+        _tag = f"ethh{_hor}{'wd' if _wd=='1' else 'all'}"
+        PROJECTS[_tag] = dict(
+            slug=f"byh850515/{_tag}-stride1",
+            title=f"ETH H{_hor} " + ("Weekday" if _wd=="1" else "All") + " Stride1",
+            entry="morph.h10_sessionthr",
+            enable_internet=True,
+            dataset_sources=[],
+            env={"SYMBOL":"ETHUSDT","SESSION_MODE":"0","WORKDAY_ONLY":_wd,
+                 "HORIZON":str(_hor),"SEEDS":"42,43,44,45,46","ROUNDS":"2000",
+                 "WIN_DAYS":"2400","STRIDE":"1","ES_FRAC":"0.05","THR_FRAC":"0.10",
+                 "START_MONTH":"2026-01","END_MONTH":"2026-11",
+                 "TPD_LIST":_tpds,"PRIMARY_TPD":_prim,
+                 "PAYOUTS":("0.808,0.80" if _hor==10 else "0.853,0.85"),
+                 "OUT_PREFIX":_tag},
+        )
+
 # 2026-11-30 ETH 重测：用当前完整流程（49列+5seed+因果阈值+2400天窗+STRIDE=1）跑 ETH，
 # 与 BTC h15 工作日 63.65%@5.7单 对撞。ETH 赔率 0.838（15m）；全周+工作日双口径。
 for _tag, _wd in (("ethh15all", "0"), ("ethh15wd", "1")):
