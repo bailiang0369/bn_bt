@@ -2012,6 +2012,34 @@ PROJECTS["h15alldiag"] = dict(
          "PAYOUTS": "0.838,0.853", "OUT_PREFIX": "h15all"},
 )
 
+# 2026-11-30 h5 补齐：历史 §43 是全周 STRIDE=5 探索值，需补 STRIDE=1 确认 + 工作日专模。
+PROJECTS["h5allS1"] = dict(
+    slug="byh850515/h5-all-stride1",
+    title="H5 All Stride1",
+    entry="morph.h10_sessionthr",
+    enable_internet=True,
+    dataset_sources=[],
+    env={"SESSION_MODE": "0", "WORKDAY_ONLY": "0", "HORIZON": "5",
+         "SEEDS": "42,43,44,45,46", "ROUNDS": "2000", "WIN_DAYS": "2400", "STRIDE": "1",
+         "ES_FRAC": "0.05", "THR_FRAC": "0.10",
+         "START_MONTH": "2026-01", "END_MONTH": "2026-11",
+         "TPD_LIST": "2,5,8,15", "PRIMARY_TPD": "5",
+         "PAYOUTS": "0.818,0.808", "OUT_PREFIX": "h5allS1"},
+)
+PROJECTS["h5wdS1"] = dict(
+    slug="byh850515/h5-weekday-stride1",
+    title="H5 Weekday Stride1",
+    entry="morph.h10_sessionthr",
+    enable_internet=True,
+    dataset_sources=[],
+    env={"SESSION_MODE": "0", "WORKDAY_ONLY": "1", "HORIZON": "5",
+         "SEEDS": "42,43,44,45,46", "ROUNDS": "2000", "WIN_DAYS": "2400", "STRIDE": "1",
+         "ES_FRAC": "0.05", "THR_FRAC": "0.10",
+         "START_MONTH": "2026-01", "END_MONTH": "2026-11",
+         "TPD_LIST": "2,5,8,15", "PRIMARY_TPD": "8",
+         "PAYOUTS": "0.818,0.808", "OUT_PREFIX": "h5wdS1"},
+)
+
 # 2026-11-30：把当前 h10/h15/h30 的完整流程（49 列 K 线 + flow + LGBM 5 seeds + 1460 天窗
 # + es/thr 因果阈值 + STRIDE=1 全量 + tpd 评估）搬到 h3。此前 h3 的 K 线尝试是老 63 列 +
 # 60 轮 3 seed + 前视 topK 口径，与当前流程完全不同，用户要求同口径重测。
