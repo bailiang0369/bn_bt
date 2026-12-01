@@ -58,17 +58,19 @@ class FeatureEngine:
     """
 
     def __init__(self):
+        # 所有序列统一 maxlen：close 需要 KEEP_CLOSE（maslope1440 的 t-1440 处 MA），
+        # 派生序列跟随同一长度以保证 t 索引全局一致
         self.ct: deque = deque(maxlen=KEEP_CLOSE)          # close_time (ms, 归一化口径)
         self.close: deque = deque(maxlen=KEEP_CLOSE)
         self.spot_close: deque = deque(maxlen=KEEP_CLOSE)
-        self.ub: deque = deque(maxlen=KEEP)                # um_buy_vol
-        self.us: deque = deque(maxlen=KEEP)                # um_sell_vol
-        self.sb: deque = deque(maxlen=KEEP)                # spot_buy_vol
-        self.ss: deque = deque(maxlen=KEEP)                # spot_sell_vol
-        self.r1: deque = deque(maxlen=KEEP)                # log 收益 bps
-        self.basis: deque = deque(maxlen=KEEP)             # 期现基差 bps
-        self.um: deque = deque(maxlen=KEEP)                # um 主动失衡
-        self.div: deque = deque(maxlen=KEEP)               # um-spot 失衡差
+        self.ub: deque = deque(maxlen=KEEP_CLOSE)          # um_buy_vol
+        self.us: deque = deque(maxlen=KEEP_CLOSE)          # um_sell_vol
+        self.sb: deque = deque(maxlen=KEEP_CLOSE)          # spot_buy_vol
+        self.ss: deque = deque(maxlen=KEEP_CLOSE)          # spot_sell_vol
+        self.r1: deque = deque(maxlen=KEEP_CLOSE)          # log 收益 bps
+        self.basis: deque = deque(maxlen=KEEP_CLOSE)       # 期现基差 bps
+        self.um: deque = deque(maxlen=KEEP_CLOSE)          # um 主动失衡
+        self.div: deque = deque(maxlen=KEEP_CLOSE)         # um-spot 失衡差
         self.n = 0
 
     def feed(self, ct: int, close: float, spot_close: float,
