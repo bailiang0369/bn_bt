@@ -1853,6 +1853,20 @@ PROJECTS["h15wdsim"] = dict(
     env={"OFFSET_MIN": "0", "SLOTS": "10", "PERTURB_N": "12"},
 )
 
+# 2026-12-01 paper 执行器用的当月模型导出（口径与 h15wdsim v3 逐位一致）：
+# kl.build + h10_signal.add_flow 49 列 / 工作日 / 2400 天窗 / 5 seeds / 全局阈值 tpd=6。
+# 产物 meta.json + models/m{0..4}.txt 落 /kaggle/working/h15wd_paper_models，
+# 下载后发布为 Kaggle Dataset（byh850515/h15wd-paper-models），paper_runner 启动时拉取。
+# 每月 1 日重跑一次并 dataset version +1；paper_runner 对过 valid_until_ms 的模型拒绝开单。
+PROJECTS["h15wdexp"] = dict(
+    slug="byh850515/h15-weekday-model-export",
+    title="H15 Weekday Model Export",
+    entry="live_sim.h15_wd_export",
+    enable_internet=True,
+    dataset_sources=[],
+    env={},
+)
+
 # 2026-11-29：我们自己的 h10 特征 + 1460 天窗 + es/thr 因果框架，唯一改动=分时段阈值。
 # 新文件独立实现，**不改 h10_signal.py**。SESSION_MODE=0 基线对照 / 1 分时段。
 PROJECTS["h10sess"] = dict(
