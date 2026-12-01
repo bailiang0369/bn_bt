@@ -188,13 +188,13 @@ def main() -> None:
     while True:
         try:
             now_ms = int(time.time() * 1000)
-            # 1) 结算到期持仓（结算 bar：open_time = 信号 bar 的 open_time = close_time-1min，
-            #    其 close_time = entry + H*MS_MIN，即 close[t+H] vs close[t]）
+            # 1) 结算到期持仓（回测口径 close[t]→close[t+H]：结算 bar close_time =
+            #    bar_close_ms + H*MS_MIN，其 open_time = bar_close_ms + (H-1)*MS_MIN）
             for pos in [p for p in open_positions if now_ms >= p["settle_due_ms"]]:
-                entry_open = pos["bar_close_ms"] - MS_MIN
+                settle_open = pos["bar_close_ms"] + (HORIZON - 1) * MS_MIN
                 rows = fetch_klines(FAPI, "/fapi/v1/klines", SYMBOL,
-                                    entry_open + HORIZON * MS_MIN - 1, 2)
-                if rows and rows[-1][0] == entry_open:
+                                    settle_open, 1)
+                if rows and rows[-1][0] == settle_open:
                     settle_close = float(rows[-1][4])
                     pos["win"] = ((settle_close > pos["anchor"]) if pos["dir"] == 1
                                   else (settle_close < pos["anchor"]))
