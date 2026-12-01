@@ -111,10 +111,10 @@ class FeatureEngine:
         # 2) 均线结构（ma 含当前行；slope 用 t-n 处的 ma）
         ma_cache: dict[int, float] = {}
         for w in MA_NS:
-            ma = _mean(self.close[t - w + 1: t + 1])
+            ma = _mean(cl[t - w + 1: t + 1])
             ma_cache[w] = ma
             f[f"lg_madev{w}"] = (c / ma - 1.0) * 1e4
-            ma_prev = _mean(self.close[t - w - w + 1: t - w + 1])
+            ma_prev = _mean(cl[t - w - w + 1: t - w + 1])
             f[f"lg_maslope{w}"] = (ma / ma_prev - 1.0) * 1e4
 
         # 3) 波动结构 lg_rv{n}（r1 的滚动样本标准差，窗口含当前行）
