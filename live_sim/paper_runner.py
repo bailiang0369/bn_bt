@@ -88,8 +88,10 @@ def notify(title: str, body: str) -> None:
 def fetch_klines(base_url: str, path: str, symbol: str, end_ms: int | None,
                  limit: int) -> list[list]:
     """抓 1m K 线（endTime 过滤按 open_time）；end_ms=None 只抓最新一页。"""
-    q = urllib.parse.urlencode(dict(symbol=symbol, interval="1m",
-                                    endTime=end_ms, limit=limit))
+    params = dict(symbol=symbol, interval="1m", limit=limit)
+    if end_ms is not None:
+        params["endTime"] = end_ms
+    q = urllib.parse.urlencode(params)
     with urllib.request.urlopen(f"{base_url}{path}?{q}", timeout=15) as r:
         return json.loads(r.read().decode())
 
@@ -112,15 +114,21 @@ def to_df(um_rows: list[list], sp_rows: list[list]) -> pl.DataFrame:
                 .select(["open_time", "spot_close", "s_volume", "s_tb"]),
                 on="open_time", how="inner")
           .with_columns([
-              (pl.col("open_time") + 60_000).alias("close_time"),
+              pl.col("open_time").cast(pl.Int64),
               pl.col("close").cast(pl.Float64),
               pl.col("volume").cast(pl.Float64),
-              pl.col("tb").cast(pl.Float64).alias("taker_buy_volume"),
-              (pl.col("volume") - pl.col("tb")).cast(pl.Float64).alias("um_sell_vol"),
-              pl.col("tb").cast(pl.Float64).alias("um_buy_vol"),
-              pl.col("s_tb").cast(pl.Float64).alias("spot_buy_vol"),
-              (pl.col("s_volume") - pl.col("s_tb")).cast(pl.Float64).alias("spot_sell_vol"),
+              pl.col("tb").cast(pl.Float64),
+              pl.col("s_volume").cast(pl.Float64),
+              pl.col("s_tb").cast(pl.Float64),
               pl.col("spot_close").cast(pl.Float64),
+          ])
+          .with_columns([
+              (pl.col("open_time") + 60_000).alias("close_time"),
+              pl.col("tb").alias("taker_buy_volume"),
+              (pl.col("volume") - pl.col("tb")).alias("um_sell_vol"),
+              pl.col("tb").alias("um_buy_vol"),
+              pl.col("s_tb").alias("spot_buy_vol"),
+              (pl.col("s_volume") - pl.col("s_tb")).alias("spot_sell_vol"),
           ])
           .sort("close_time"))
     return df.select(["close_time", "close", "volume", "taker_buy_volume",
@@ -146,147 +154,154 @@ def predict_last(feat_df: pl.DataFrame) -> tuple[float, int]:
 
 
 # ---------- 主循环 ----------
-LOG_DIR.mkdir(parents=True, exist_ok=True)
-log(f"启动：SYMBOL={SYMBOL} H={HORIZON} thr={THR:.5f} slots={SLOTS} "
-    f"cooldown={COOLDOWN_MIN}m | 日志 {log_path}")
+def warm_up() -> tuple[list[list], list[list], int]:
+    now_ms = int(time.time() * 1000)
+    log(f"预热抓取 {ROLL_DAYS} 天 1m K 线（um + spot）……")
+    um_rows = fetch_klines(FAPI, "/fapi/v1/klines", SYMBOL, None, 1500)
+    need = ROLL_DAYS * 1440 + 10
+    while len(um_rows) < need:
+        older = fetch_klines(FAPI, "/fapi/v1/klines", SYMBOL, um_rows[0][0] - 1, 1500)
+        if not older:
+            break
+        um_rows = older + um_rows
+    sp_rows = fetch_klines(SPOT_API, "/api/v3/klines", SYMBOL, None, 1000)
+    while len(sp_rows) < need:
+        older = fetch_klines(SPOT_API, "/api/v3/klines", SYMBOL, sp_rows[0][0] - 1, 1000)
+        if not older:
+            break
+        sp_rows = older + sp_rows
+    log(f"预热完成 um={len(um_rows)} spot={len(sp_rows)}")
+    return um_rows, sp_rows, need
 
-# 当月工作日的第一根 bar 起点（用于首次抓取窗口）
-now_ms = int(time.time() * 1000)
-warm_start = now_ms - (ROLL_DAYS * MS_DAY + 2 * MS_MIN)
-log(f"预热抓取 {ROLL_DAYS} 天 1m K 线（um + spot）……")
-um_rows = fetch_klines(FAPI, "/fapi/v1/klines", SYMBOL, None, 1500)
-# fapi limit 上限 1500，向前多翻几页覆盖 ROLL_DAYS
-need = ROLL_DAYS * 1440 + 10
-while len(um_rows) < need:
-    older = fetch_klines(FAPI, "/fapi/v1/klines", SYMBOL, um_rows[0][0] - 1, 1500)
-    if not older:
-        break
-    um_rows = older + um_rows
-sp_rows = fetch_klines(SPOT_API, "/api/v3/klines", SYMBOL, None, 1000)
-while len(sp_rows) < need:
-    older = fetch_klines(SPOT_API, "/api/v3/klines", SYMBOL, sp_rows[0][0] - 1, 1000)
-    if not older:
-        break
-    sp_rows = older + sp_rows
-log(f"预热完成 um={len(um_rows)} spot={len(sp_rows)}")
 
-open_positions: list[dict] = []   # {entry_ms, anchor, dir, p, ...}
-last_entry_ms = 0
-seen_bars: set[int] = set()
+def main() -> None:
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    log(f"启动：SYMBOL={SYMBOL} H={HORIZON} thr={THR:.5f} slots={SLOTS} "
+        f"cooldown={COOLDOWN_MIN}m | 日志 {log_path}")
 
-while True:
-    try:
-        now_ms = int(time.time() * 1000)
-        # 1) 结算到期持仓（结算 bar：open_time = 信号 bar 的 close_time，
-        #    其 close_time = entry + H*MS_MIN，即 close[t+H] vs close[t]）
-        for pos in [p for p in open_positions if now_ms >= p["settle_due_ms"]]:
-            entry_open = pos["bar_close_ms"] - MS_MIN  # 信号 bar 的 open_time = 结算 bar 的 open_time
-            rows = fetch_klines(FAPI, "/fapi/v1/klines", SYMBOL,
-                                entry_open + HORIZON * MS_MIN - 1, 2)
-            if rows and rows[-1][0] == entry_open:
-                settle_close = float(rows[-1][4])
-                pos["win"] = ((settle_close > pos["anchor"]) if pos["dir"] == 1
-                              else (settle_close < pos["anchor"]))
-                pos["settle_ms"] = int(time.time() * 1000)
-                pos["settle_close"] = settle_close
-                rec = {k: pos[k] for k in ("bar_close_ms", "anchor", "dir", "p",
-                                           "submit_ms", "latency_ms", "settle_ms",
-                                           "settle_close", "win")}
-                with open(log_path, "a", encoding="utf-8") as f:
-                    f.write(json.dumps({"type": "settle", **rec}, ensure_ascii=False) + "\n")
-                open_positions.remove(pos)
-                log(f"结算 dir={pos['dir']} anchor={pos['anchor']:.2f} "
-                    f"settle={settle_close:.2f} → {'WIN' if pos['win'] else 'LOSS'}")
-                notify("bnbt settle",
-                       f"{dt.datetime.fromtimestamp(pos['bar_close_ms'] / 1000, dt.timezone.utc):%m-%d %H:%M} "
-                       f"p={pos['p']:.3f} → {'WIN' if pos['win'] else 'LOSS'}")
-            else:
-                pos["settle_due_ms"] += 30_000  # 数据未就绪，30s 后重试
+    um_rows, sp_rows, need = warm_up()
 
-        # 2) 等下一根 bar close（每分钟 :02 起处理）
-        next_close = (now_ms // MS_MIN + 1) * MS_MIN
-        wake = next_close + 2_000
-        if now_ms < wake:
-            time.sleep((wake - now_ms) / 1000)
-            continue
-        bar_close_ms = next_close  # 刚结束的 bar 的 close_time
+    open_positions: list[dict] = []   # {bar_close_ms, anchor, dir, p, ...}
+    last_entry_ms = 0
+    seen_bars: set[int] = set()
 
-        # 3) 增量拉最新 bar（um + spot）
-        um_rows += fetch_klines(FAPI, "/fapi/v1/klines", SYMBOL, None, 3)
-        sp_rows += fetch_klines(SPOT_API, "/api/v3/klines", SYMBOL, None, 3)
-        um_rows = um_rows[-need:]
-        sp_rows = sp_rows[-need:]
-        t_data = int(time.time() * 1000)
-        if bar_close_ms in seen_bars:
-            continue
-        df = to_df(um_rows, sp_rows)
-        df = df.filter(pl.col("close_time") <= bar_close_ms)
-        last_ct = int(df.tail(1)["close_time"].item()) if df.height else 0
-        if df.height < 3000 or last_ct != bar_close_ms:
-            log(f"bar {bar_close_ms} 数据未就绪/不足（{df.height} 行 last={last_ct}），跳过")
-            seen_bars.add(bar_close_ms)
-            continue
-
-        # 4) 特征 + 推理（与训练口径同源）
-        feat_df, _ = kl.build(df)
-        feat_df, _ = _hs.add_flow(feat_df, [])
-        t_feat = int(time.time() * 1000)
-        p, direction = predict_last(feat_df)
-        t_pred = int(time.time() * 1000)
-        seen_bars.add(bar_close_ms)
-
-        wd = dt.datetime.fromtimestamp(bar_close_ms / 1000, dt.timezone.utc).weekday() + 1
-        if wd > 5:
-            continue  # 周末不交易（口径：UTC Mon-Fri）
-
-        # 5) 风控闸门：有效期 / 冷却 / 槽位
-        if now_ms >= meta["valid_until_ms"]:
-            log("模型已过有效期，停止开新单（需跑 h15wdexp 导出下月模型）")
-            time.sleep(60)
-            continue
-        ok_cooldown = bar_close_ms - last_entry_ms >= COOLDOWN_MIN * MS_MIN
-        ok_slots = len(open_positions) < SLOTS
-        if np.abs(p - .5) < THR:
-            continue
-        if not ok_cooldown or not ok_slots:
-            with open(log_path, "a", encoding="utf-8") as f:
-                f.write(json.dumps({"type": "reject", "bar_close_ms": bar_close_ms,
-                                    "p": p, "reason": "cooldown" if not ok_cooldown
-                                    else "no_slot"}) + "\n")
-            continue
-
-        # 6) paper 开仓：锚价 = 该 bar 的 um close（与回放 target 同源）；
-        #    同时记该 bar 的指数 close 供「结算价 vs close」对账
-        anchor = float(df.tail(1)["close"].item())
+    while True:
         try:
-            with urllib.request.urlopen(
-                    f"{FAPI}/fapi/v1/indexPriceKlines?symbol={SYMBOL}&interval=1m&limit=1",
-                    timeout=10) as r:
-                idx_close = float(json.loads(r.read().decode())[0][4])
-        except Exception:
-            idx_close = float("nan")
-        t_submit = int(time.time() * 1000)
-        pos = dict(bar_close_ms=bar_close_ms, anchor=anchor, index_close=idx_close,
-                   dir=direction, p=p, thr=THR,
-                   submit_ms=t_submit, latency_ms=t_submit - bar_close_ms,
-                   ms_data=t_data - bar_close_ms, ms_feat=t_feat - t_data,
-                   ms_pred=t_pred - t_feat,
-                   settle_due_ms=bar_close_ms + HORIZON * MS_MIN + 2_000)
-        open_positions.append(pos)
-        last_entry_ms = bar_close_ms
-        with open(log_path, "a", encoding="utf-8") as f:
-            f.write(json.dumps({"type": "entry", **pos}, ensure_ascii=False) + "\n")
-        log(f"ENTRY dir={direction} p={p:.4f} anchor={anchor:.2f} "
-            f"latency={pos['latency_ms']}ms (data {pos['ms_data']} / feat {pos['ms_feat']} "
-            f"/ pred {pos['ms_pred']}) 持仓 {len(open_positions)}")
-        notify("bnbt entry",
-               f"{dt.datetime.fromtimestamp(bar_close_ms / 1000, dt.timezone.utc):%m-%d %H:%M} "
-               f"dir={'UP' if direction else 'DOWN'} p={p:.3f} anchor={anchor:.0f}")
-    except KeyboardInterrupt:
-        log("手动退出")
-        break
-    except Exception as e:
-        log(f"循环异常：{e!r}，60s 后重试")
-        time.sleep(60)
+            now_ms = int(time.time() * 1000)
+            # 1) 结算到期持仓（结算 bar：open_time = 信号 bar 的 open_time = close_time-1min，
+            #    其 close_time = entry + H*MS_MIN，即 close[t+H] vs close[t]）
+            for pos in [p for p in open_positions if now_ms >= p["settle_due_ms"]]:
+                entry_open = pos["bar_close_ms"] - MS_MIN
+                rows = fetch_klines(FAPI, "/fapi/v1/klines", SYMBOL,
+                                    entry_open + HORIZON * MS_MIN - 1, 2)
+                if rows and rows[-1][0] == entry_open:
+                    settle_close = float(rows[-1][4])
+                    pos["win"] = ((settle_close > pos["anchor"]) if pos["dir"] == 1
+                                  else (settle_close < pos["anchor"]))
+                    pos["settle_ms"] = int(time.time() * 1000)
+                    pos["settle_close"] = settle_close
+                    rec = {k: pos[k] for k in ("bar_close_ms", "anchor", "dir", "p",
+                                               "submit_ms", "latency_ms", "settle_ms",
+                                               "settle_close", "win")}
+                    with open(log_path, "a", encoding="utf-8") as f:
+                        f.write(json.dumps({"type": "settle", **rec}, ensure_ascii=False) + "\n")
+                    open_positions.remove(pos)
+                    log(f"结算 dir={pos['dir']} anchor={pos['anchor']:.2f} "
+                        f"settle={settle_close:.2f} → {'WIN' if pos['win'] else 'LOSS'}")
+                    notify("bnbt settle",
+                           f"{dt.datetime.fromtimestamp(pos['bar_close_ms'] / 1000, dt.timezone.utc):%m-%d %H:%M} "
+                           f"p={pos['p']:.3f} → {'WIN' if pos['win'] else 'LOSS'}")
+                else:
+                    pos["settle_due_ms"] += 30_000  # 数据未就绪，30s 后重试
 
-print("EXIT")
+            # 2) 等下一根 bar close（每分钟 :02 起处理）
+            next_close = (now_ms // MS_MIN + 1) * MS_MIN
+            wake = next_close + 2_000
+            if now_ms < wake:
+                time.sleep((wake - now_ms) / 1000)
+                continue
+            bar_close_ms = next_close  # 刚结束的 bar 的 close_time（归一化口径）
+
+            # 3) 增量拉最新 bar（um + spot）
+            um_rows += fetch_klines(FAPI, "/fapi/v1/klines", SYMBOL, None, 3)
+            sp_rows += fetch_klines(SPOT_API, "/api/v3/klines", SYMBOL, None, 3)
+            um_rows = um_rows[-need:]
+            sp_rows = sp_rows[-need:]
+            t_data = int(time.time() * 1000)
+            if bar_close_ms in seen_bars:
+                continue
+            df = to_df(um_rows, sp_rows)
+            df = df.filter(pl.col("close_time") <= bar_close_ms)
+            last_ct = int(df.tail(1)["close_time"].item()) if df.height else 0
+            if df.height < 3000 or last_ct != bar_close_ms:
+                log(f"bar {bar_close_ms} 数据未就绪/不足（{df.height} 行 last={last_ct}），跳过")
+                seen_bars.add(bar_close_ms)
+                continue
+
+            # 4) 特征 + 推理（与训练口径同源）
+            feat_df, _ = kl.build(df)
+            feat_df, _ = _hs.add_flow(feat_df, [])
+            t_feat = int(time.time() * 1000)
+            p, direction = predict_last(feat_df)
+            t_pred = int(time.time() * 1000)
+            seen_bars.add(bar_close_ms)
+
+            wd = dt.datetime.fromtimestamp(bar_close_ms / 1000, dt.timezone.utc).weekday() + 1
+            if wd > 5:
+                continue  # 周末不交易（口径：UTC Mon-Fri）
+
+            # 5) 风控闸门：有效期 / 冷却 / 槽位
+            if now_ms >= meta["valid_until_ms"]:
+                log("模型已过有效期，停止开新单（需跑 h15wdexp 导出下月模型）")
+                time.sleep(60)
+                continue
+            ok_cooldown = bar_close_ms - last_entry_ms >= COOLDOWN_MIN * MS_MIN
+            ok_slots = len(open_positions) < SLOTS
+            if np.abs(p - .5) < THR:
+                continue
+            if not ok_cooldown or not ok_slots:
+                with open(log_path, "a", encoding="utf-8") as f:
+                    f.write(json.dumps({"type": "reject", "bar_close_ms": bar_close_ms,
+                                        "p": p, "reason": "cooldown" if not ok_cooldown
+                                        else "no_slot"}) + "\n")
+                continue
+
+            # 6) paper 开仓：锚价 = 该 bar 的 um close（与回放 target 同源）；
+            #    同时记该 bar 的指数 close 供「结算价 vs close」对账
+            anchor = float(df.tail(1)["close"].item())
+            try:
+                with urllib.request.urlopen(
+                        f"{FAPI}/fapi/v1/indexPriceKlines?symbol={SYMBOL}&interval=1m&limit=1",
+                        timeout=10) as r:
+                    idx_close = float(json.loads(r.read().decode())[0][4])
+            except Exception:
+                idx_close = float("nan")
+            t_submit = int(time.time() * 1000)
+            pos = dict(bar_close_ms=bar_close_ms, anchor=anchor, index_close=idx_close,
+                       dir=direction, p=p, thr=THR,
+                       submit_ms=t_submit, latency_ms=t_submit - bar_close_ms,
+                       ms_data=t_data - bar_close_ms, ms_feat=t_feat - t_data,
+                       ms_pred=t_pred - t_feat,
+                       settle_due_ms=bar_close_ms + HORIZON * MS_MIN + 2_000)
+            open_positions.append(pos)
+            last_entry_ms = bar_close_ms
+            with open(log_path, "a", encoding="utf-8") as f:
+                f.write(json.dumps({"type": "entry", **pos}, ensure_ascii=False) + "\n")
+            log(f"ENTRY dir={direction} p={p:.4f} anchor={anchor:.2f} "
+                f"latency={pos['latency_ms']}ms (data {pos['ms_data']} / feat {pos['ms_feat']} "
+                f"/ pred {pos['ms_pred']}) 持仓 {len(open_positions)}")
+            notify("bnbt entry",
+                   f"{dt.datetime.fromtimestamp(bar_close_ms / 1000, dt.timezone.utc):%m-%d %H:%M} "
+                   f"dir={'UP' if direction else 'DOWN'} p={p:.3f} anchor={anchor:.0f}")
+        except KeyboardInterrupt:
+            log("手动退出")
+            break
+        except Exception as e:
+            log(f"循环异常：{e!r}，60s 后重试")
+            time.sleep(60)
+
+    print("EXIT")
+
+
+if __name__ == "__main__":
+    main()
