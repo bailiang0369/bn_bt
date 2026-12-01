@@ -1842,6 +1842,17 @@ for _h, _pay in ((5, "0.818,0.838"), (10, "0.80,0.828"), (15, "0.838,0.853")):
 # 外部 notebook（事件合约test.ipynb）工作日 H30/H60 v0 复核（2026-11-29）。
 # 该 notebook 全程 dow<=5 只在工作日回测，汇总 59.4%@8.17单/工作日(H30 Cd3m)；
 # 本内核加逐月明细 / 2026-11 单月 / H30+H60 组合按天单量分布，判断是否值得当"每天几单"运营点。
+# 2026-12-01：h15 工作日专模逐 bar 实盘模拟——复用 live_sim/h10_live_sim.py 全部函数，
+# 新文件只加"只保留工作日"过滤，口径对齐 §47.12 确认的 63.65%@5.7单。
+PROJECTS["h15wdsim"] = dict(
+    slug="byh850515/h15-weekday-live-sim",
+    title="H15 Weekday Live Sim",
+    entry="live_sim.h15_wd_live_sim",
+    enable_internet=True,
+    dataset_sources=[],
+    env={"OFFSET_MIN": "0", "SLOTS": "10", "PERTURB_N": "12"},
+)
+
 # 2026-11-29：我们自己的 h10 特征 + 1460 天窗 + es/thr 因果框架，唯一改动=分时段阈值。
 # 新文件独立实现，**不改 h10_signal.py**。SESSION_MODE=0 基线对照 / 1 分时段。
 PROJECTS["h10sess"] = dict(
