@@ -21,7 +21,9 @@ import tempfile
 import time
 
 REPO_ROOT = os.path.dirname(os.path.abspath(__file__))
-BOOTSTRAP = os.path.join(REPO_ROOT, "kaggle_bootstrap.py")
+# 公用组件在独立的 kaggle-tools 仓库（../../kaggle-tools），bootstrap 不属于任何业务项目
+KTOOLS = os.path.join(os.path.dirname(REPO_ROOT), "kaggle-tools")
+BOOTSTRAP = os.path.join(KTOOLS, "kaggle_bootstrap.py")
 SECRETS = os.path.join(REPO_ROOT, ".codebuddy", "settings.json")   # 已被 .gitignore
 
 
@@ -2240,7 +2242,8 @@ def stage(project, overrides=None):
     # Kaggle script kernel 只上传 code_file 一个文件，旁路文件(entry.txt)不会被传；
     # 因此把入口直接注入 bootstrap 副本首行（环境变量），确保入口随 code_file 一起上传。
     boot = open(BOOTSTRAP, encoding="utf-8").read()
-    lines = ["import os as _os", f'_os.environ["KAGGLE_ENTRY"] = {cfg["entry"]!r}']
+    lines = ["import os as _os", f'_os.environ["KAGGLE_ENTRY"] = {cfg["entry"]!r}',
+             '_os.environ["KAGGLE_REPOS"] = "bn_bt"']
     env = dict(cfg.get("env", {}))
     env.update(overrides or {})      # --set K=V：临时覆盖，不用改配置就能跑 smoke
     # 密钥只从本地 .codebuddy/settings.json 读（该目录被 .gitignore 忽略），绝不写进仓库

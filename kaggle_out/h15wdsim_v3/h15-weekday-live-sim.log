@@ -1,0 +1,78 @@
+[{"stream_name":"stderr","time":1.647192942,"data":"Cloning into '/tmp/bn_bt'...\n"}
+,{"stream_name":"stdout","time":19.336876337,"data":"[    4.7s] release vision-base: 14 个资产\n"}
+,{"stream_name":"stdout","time":19.338582295,"data":"[    4.7s] 下载 BTCUSDT_1m_klines_2020.parquet 27.9 MB[api]\n"}
+,{"stream_name":"stdout","time":20.532735134,"data":"[    5.9s] 下载 BTCUSDT_1m_klines_2021.parquet 28.4 MB[api]\n"}
+,{"stream_name":"stdout","time":21.725843473,"data":"[    7.1s] 下载 BTCUSDT_1m_klines_2022.parquet 26.0 MB[api]\n"}
+,{"stream_name":"stdout","time":22.265635743,"data":"[    7.6s] 下载 BTCUSDT_1m_klines_2023.parquet 25.3 MB[api]\n"}
+,{"stream_name":"stdout","time":22.842689359,"data":"[    8.2s] 下载 BTCUSDT_1m_klines_2024.parquet 26.1 MB[api]\n"}
+,{"stream_name":"stdout","time":23.914602483,"data":"[    9.3s] 下载 BTCUSDT_1m_klines_2025.parquet 26.3 MB[api]\n"}
+,{"stream_name":"stdout","time":24.46907922,"data":"[    9.8s] 下载 BTCUSDT_1m_klines_2026.parquet 23.8 MB[api]\n"}
+,{"stream_name":"stdout","time":26.894820074,"data":"[    7.8s] K 线原始 3,632,227 行 | 列=['close_time', 'open', 'high', 'low', 'close', 'um_buy_vol', 'um_sell_vol', 'um_count', 'spot_open', 'spot_high', 'spot_low', 'spot_close', 'spot_buy_vol', 'spot_sell_vol', 'spot_count']\n"}
+,{"stream_name":"stdout","time":26.894862502,"data":"[    7.8s] 原始 K 线加载完成，开始构造特征\n"}
+,{"stream_name":"stdout","time":29.77564945,"data":"[   10.7s] 工作日过滤后 2,593,342 行\n"}
+,{"stream_name":"stdout","time":32.385911797,"data":"[   13.3s] walk-forward 11 月（2026-01~2026-11）| H=15 | 窗=2400天 seeds=5 rounds=2000\n"}
+,{"stream_name":"stdout","time":206.496438133,"data":"[  187.4s] [2026-01] 参考 batch 101单/62.38% thr=0.06123 | 星期阈值 [0.0604, 0.063, 0.06, 0.0611, 0.06, 0.0612, 0.0612]\n"}
+,{"stream_name":"stdout","time":392.36865618,"data":"[  373.3s] [2026-02] 参考 batch 73单/47.95% thr=0.06746 | 星期阈值 [0.0671, 0.0689, 0.0661, 0.0674, 0.0672, 0.0675, 0.0675]\n"}
+,{"stream_name":"stdout","time":584.48524305,"data":"[  565.4s] [2026-03] 参考 batch 211单/69.19% thr=0.06584 | 星期阈值 [0.0654, 0.0669, 0.0648, 0.0658, 0.0661, 0.0658, 0.0658]\n"}
+,{"stream_name":"stdout","time":858.3308919,"data":"[  839.3s] [2026-04] 参考 batch 228单/67.54% thr=0.08207 | 星期阈值 [0.0797, 0.0834, 0.0799, 0.0814, 0.0854, 0.0821, 0.0821]\n"}
+,{"stream_name":"stdout","time":1115.083188063,"data":"[ 1096.0s] [2026-05] 参考 batch 159单/64.15% thr=0.09196 | 星期阈值 [0.0905, 0.0928, 0.0902, 0.0934, 0.0919, 0.092, 0.092]\n"}
+,{"stream_name":"stdout","time":1435.796095185,"data":"[ 1416.7s] [2026-06] 参考 batch 114单/67.54% thr=0.11006 | 星期阈值 [0.1047, 0.1133, 0.1115, 0.1088, 0.1085, 0.1101, 0.1101]\n"}
+,{"stream_name":"stdout","time":1600.720420476,"data":"[200]\ttraining's auc: 0.638636\tvalid_1's auc: 0.526255\n"}
+,{"stream_name":"stdout","time":1823.27619097,"data":"[200]\ttraining's auc: 0.638863\tvalid_1's auc: 0.525296\n"}
+,{"stream_name":"stdout","time":1827.99419085,"data":"[ 1808.9s] [2026-07] 参考 batch 61单/59.02% thr=0.11520 | 星期阈值 [0.1072, 0.118, 0.1164, 0.1163, 0.1148, 0.1152, 0.1152]\n"}
+,{"stream_name":"stdout","time":1912.122337445,"data":"[200]\ttraining's auc: 0.637512\tvalid_1's auc: 0.528019\n"}
+,{"stream_name":"stdout","time":2016.174233918,"data":"[200]\ttraining's auc: 0.63839\tvalid_1's auc: 0.529661\n"}
+,{"stream_name":"stdout","time":2101.897010896,"data":"[200]\ttraining's auc: 0.636863\tvalid_1's auc: 0.52949\n"}
+,{"stream_name":"stdout","time":2209.213855345,"data":"[200]\ttraining's auc: 0.637212\tvalid_1's auc: 0.529234\n"}
+,{"stream_name":"stdout","time":2320.407884022,"data":"[ 2301.3s] [2026-08] 参考 batch 66单/75.76% thr=0.12278 | 星期阈值 [0.1161, 0.1248, 0.1268, 0.1192, 0.1252, 0.1228, 0.1228]\n"}
+,{"stream_name":"stdout","time":2590.53920278,"data":"[200]\ttraining's auc: 0.637951\tvalid_1's auc: 0.535031\n"}
+,{"stream_name":"stdout","time":2652.026962137,"data":"[ 2633.0s] [2026-09] 参考 batch 29单/72.41% thr=0.10320 | 星期阈值 [0.0989, 0.1062, 0.1052, 0.1024, 0.1019, 0.1032, 0.1032]\n"}
+,{"stream_name":"stdout","time":2736.938020879,"data":"[200]\ttraining's auc: 0.637836\tvalid_1's auc: 0.535897\n"}
+,{"stream_name":"stdout","time":2999.09338793,"data":"[ 2980.0s] [2026-10] 参考 batch 88单/53.41% thr=0.10691 | 星期阈值 [0.1007, 0.1111, 0.1093, 0.105, 0.1048, 0.1069, 0.1069]\n"}
+,{"stream_name":"stdout","time":3267.631342359,"data":"[ 3248.6s] [2026-11] 参考 batch 85单/64.71% thr=0.08418 | 星期阈值 [0.0803, 0.0849, 0.0852, 0.0853, 0.0849, 0.0842, 0.0842]\n"}
+,{"stream_name":"stdout","time":3267.649220322,"data":"[ 3248.6s] [2026-01] batch 101单/62.38% → replay 98单/61.22% EV=+0.125 日单量=8.2±6.4 拒单={'no_slot': 3, 'cooldown': 0}\n"}
+,{"stream_name":"stdout","time":3270.320657875,"data":"[ 3251.2s] K 线原始 3,632,227 行 | 列=['close_time', 'open', 'high', 'low', 'close', 'um_buy_vol', 'um_sell_vol', 'um_count', 'spot_open', 'spot_high', 'spot_low', 'spot_close', 'spot_buy_vol', 'spot_sell_vol', 'spot_count']\n"}
+,{"stream_name":"stdout","time":3270.674001614,"data":"[ 3251.6s] [2026-01] 未来扰动 12/12 通过\n"}
+,{"stream_name":"stdout","time":3270.726554052,"data":"[ 3251.7s] [2026-02] batch 73单/47.95% → replay 71单/47.89% EV=-0.120 日单量=5.9±4.4 拒单={'no_slot': 2, 'cooldown': 0}\n"}
+,{"stream_name":"stdout","time":3272.459934232,"data":"[ 3253.4s] K 线原始 3,632,227 行 | 列=['close_time', 'open', 'high', 'low', 'close', 'um_buy_vol', 'um_sell_vol', 'um_count', 'spot_open', 'spot_high', 'spot_low', 'spot_close', 'spot_buy_vol', 'spot_sell_vol', 'spot_count']\n"}
+,{"stream_name":"stdout","time":3272.803172668,"data":"[ 3253.7s] [2026-02] 未来扰动 12/12 通过\n"}
+,{"stream_name":"stdout","time":3272.811656686,"data":"[ 3253.7s] [2026-03] batch 211单/69.19% → replay 210单/69.05% EV=+0.269 日单量=14.0±11.6 拒单={'no_slot': 1, 'cooldown': 0}\n"}
+,{"stream_name":"stdout","time":3274.416326597,"data":"[ 3255.3s] K 线原始 3,632,227 行 | 列=['close_time', 'open', 'high', 'low', 'close', 'um_buy_vol', 'um_sell_vol', 'um_count', 'spot_open', 'spot_high', 'spot_low', 'spot_close', 'spot_buy_vol', 'spot_sell_vol', 'spot_count']\n"}
+,{"stream_name":"stdout","time":3274.735704615,"data":"[ 3255.7s] [2026-03] 未来扰动 12/12 通过\n"}
+,{"stream_name":"stdout","time":3274.743823945,"data":"[ 3255.7s] [2026-04] batch 228单/67.54% → replay 221单/67.42% EV=+0.239 日单量=12.3±12.8 拒单={'no_slot': 7, 'cooldown': 0}\n"}
+,{"stream_name":"stdout","time":3276.336602071,"data":"[ 3257.3s] K 线原始 3,632,227 行 | 列=['close_time', 'open', 'high', 'low', 'close', 'um_buy_vol', 'um_sell_vol', 'um_count', 'spot_open', 'spot_high', 'spot_low', 'spot_close', 'spot_buy_vol', 'spot_sell_vol', 'spot_count']\n"}
+,{"stream_name":"stdout","time":3276.672211738,"data":"[ 3257.6s] [2026-04] 未来扰动 12/12 通过\n"}
+,{"stream_name":"stdout","time":3276.679515055,"data":"[ 3257.6s] [2026-05] batch 159单/64.15% → replay 155单/63.87% EV=+0.174 日单量=8.2±8.6 拒单={'no_slot': 4, 'cooldown': 0}\n"}
+,{"stream_name":"stdout","time":3278.206092344,"data":"[ 3259.1s] K 线原始 3,632,227 行 | 列=['close_time', 'open', 'high', 'low', 'close', 'um_buy_vol', 'um_sell_vol', 'um_count', 'spot_open', 'spot_high', 'spot_low', 'spot_close', 'spot_buy_vol', 'spot_sell_vol', 'spot_count']\n"}
+,{"stream_name":"stdout","time":3278.520254322,"data":"[ 3259.4s] [2026-05] 未来扰动 12/12 通过\n"}
+,{"stream_name":"stdout","time":3278.52709941,"data":"[ 3259.5s] [2026-06] batch 114单/67.54% → replay 112单/66.96% EV=+0.231 日单量=7.5±6.4 拒单={'no_slot': 2, 'cooldown': 0}\n"}
+,{"stream_name":"stdout","time":3280.050952731,"data":"[ 3261.0s] K 线原始 3,632,227 行 | 列=['close_time', 'open', 'high', 'low', 'close', 'um_buy_vol', 'um_sell_vol', 'um_count', 'spot_open', 'spot_high', 'spot_low', 'spot_close', 'spot_buy_vol', 'spot_sell_vol', 'spot_count']\n"}
+,{"stream_name":"stdout","time":3280.385068517,"data":"[ 3261.3s] [2026-06] 未来扰动 12/12 通过\n"}
+,{"stream_name":"stdout","time":3280.393197312,"data":"[ 3261.3s] [2026-07] batch 61单/59.02% → replay 61单/59.02% EV=+0.085 日单量=8.7±10.1 拒单={'no_slot': 0, 'cooldown': 0}\n"}
+,{"stream_name":"stdout","time":3281.992290752,"data":"[ 3262.9s] K 线原始 3,632,227 行 | 列=['close_time', 'open', 'high', 'low', 'close', 'um_buy_vol', 'um_sell_vol', 'um_count', 'spot_open', 'spot_high', 'spot_low', 'spot_close', 'spot_buy_vol', 'spot_sell_vol', 'spot_count']\n"}
+,{"stream_name":"stdout","time":3282.33420083,"data":"[ 3263.3s] [2026-07] 未来扰动 12/12 通过\n"}
+,{"stream_name":"stdout","time":3282.342319493,"data":"[ 3263.3s] [2026-08] batch 66单/75.76% → replay 66单/75.76% EV=+0.392 日单量=6.0±4.0 拒单={'no_slot': 0, 'cooldown': 0}\n"}
+,{"stream_name":"stdout","time":3283.851666543,"data":"[ 3264.8s] K 线原始 3,632,227 行 | 列=['close_time', 'open', 'high', 'low', 'close', 'um_buy_vol', 'um_sell_vol', 'um_count', 'spot_open', 'spot_high', 'spot_low', 'spot_close', 'spot_buy_vol', 'spot_sell_vol', 'spot_count']\n"}
+,{"stream_name":"stdout","time":3284.199427084,"data":"[ 3265.1s] [2026-08] 未来扰动 12/12 通过\n"}
+,{"stream_name":"stdout","time":3284.205749787,"data":"[ 3265.1s] [2026-09] batch 29单/72.41% → replay 29单/72.41% EV=+0.331 日单量=3.2±1.7 拒单={'no_slot': 0, 'cooldown': 0}\n"}
+,{"stream_name":"stdout","time":3285.733972577,"data":"[ 3266.7s] K 线原始 3,632,227 行 | 列=['close_time', 'open', 'high', 'low', 'close', 'um_buy_vol', 'um_sell_vol', 'um_count', 'spot_open', 'spot_high', 'spot_low', 'spot_close', 'spot_buy_vol', 'spot_sell_vol', 'spot_count']\n"}
+,{"stream_name":"stdout","time":3286.07410993,"data":"[ 3267.0s] [2026-09] 未来扰动 12/12 通过\n"}
+,{"stream_name":"stdout","time":3286.079163103,"data":"[ 3267.0s] [2026-10] batch 88单/53.41% → replay 85单/51.76% EV=-0.049 日单量=12.1±10.8 拒单={'no_slot': 3, 'cooldown': 0}\n"}
+,{"stream_name":"stdout","time":3287.606325062,"data":"[ 3268.5s] K 线原始 3,632,227 行 | 列=['close_time', 'open', 'high', 'low', 'close', 'um_buy_vol', 'um_sell_vol', 'um_count', 'spot_open', 'spot_high', 'spot_low', 'spot_close', 'spot_buy_vol', 'spot_sell_vol', 'spot_count']\n"}
+,{"stream_name":"stdout","time":3287.95300188,"data":"[ 3268.9s] [2026-10] 未来扰动 12/12 通过\n"}
+,{"stream_name":"stdout","time":3287.960324567,"data":"[ 3268.9s] [2026-11] batch 85单/64.71% → replay 84单/64.29% EV=+0.182 日单量=5.2±4.4 拒单={'no_slot': 1, 'cooldown': 0}\n"}
+,{"stream_name":"stdout","time":3289.469422466,"data":"[ 3270.4s] K 线原始 3,632,227 行 | 列=['close_time', 'open', 'high', 'low', 'close', 'um_buy_vol', 'um_sell_vol', 'um_count', 'spot_open', 'spot_high', 'spot_low', 'spot_close', 'spot_buy_vol', 'spot_sell_vol', 'spot_count']\n"}
+,{"stream_name":"stdout","time":3289.793181433,"data":"[ 3270.7s] [2026-11] 未来扰动 12/12 通过\n"}
+,{"stream_name":"stdout","time":3289.815035747,"data":"\n"}
+,{"stream_name":"stdout","time":3289.815077085,"data":"========================================================================\n"}
+,{"stream_name":"stdout","time":3289.815081622,"data":"[h15_wd_live_sim] config={'horizon': 15, 'win_days': 2400, 'tpd': 6.0, 'payout': 0.838, 'slots': 10, 'cooldown_min': 15, 'offset_min': 0, 'dedup': 'none', 'workday_only': True, 'seeds': [42, 43, 44, 45, 46], 'rounds': 2000}\n"}
+,{"stream_name":"stdout","time":3289.815092866,"data":"批量命中 1215 → 可下 1192，胜率 64.35%，EV=+0.183，最差月 47.89%，日单量 8.3±7.4\n"}
+,{"stream_name":"stdout","time":3289.815096616,"data":"产物目录 /kaggle/working/live_sim_h15wd\n"}
+,{"stream_name":"stdout","time":3289.815099094,"data":"========================================================================\n"}
+,{"stream_name":"stderr","time":3294.161119274,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":3294.161153814,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":3294.510610709,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":3294.510648635,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":3295.473746345,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":3296.830034762,"data":"[NbConvertApp] Writing 285731 bytes to __results__.html\n"}
+]
