@@ -102,6 +102,8 @@ class FeatureEngine:
         t = len(self.close) - 1
         c = self.close[t]
         r1 = self.r1
+        r1l = list(r1)
+        cl = list(self.close)
         f: dict = {}
 
         # 1) 多尺度动量 lg_ret{k}（close/close.shift(k) 的 log）
@@ -119,8 +121,6 @@ class FeatureEngine:
 
         # 3) 波动结构 lg_rv{n}（r1 的滚动样本标准差，窗口含当前行）
         rv_cache: dict[int, float] = {}
-        r1l = list(r1)
-        cl = list(self.close)
         for w in RV_NS:
             win = r1l[-w:]
             m = _mean(win)
