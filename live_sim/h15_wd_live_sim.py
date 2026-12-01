@@ -95,8 +95,8 @@ def main() -> None:
             causal.extend(dict(ym=m, **c) for c in cs)
             bad = [c for c in cs if c["feat_diff"] > 1e-9 or c["pred_diff"] > 1e-9]
             log(f"[{m}] 未来扰动 {len(cs) - len(bad)}/{len(cs)} 通过")
-        (base.WORK / f"pred_{m}.parquet").write_parquet(
-            pl.DataFrame({"close_time": item["ct"], "target": item["y"], "p": item["p"]}))
+        pl.DataFrame({"close_time": item["ct"], "target": item["y"], "p": item["p"]}) \
+            .write_parquet(base.WORK / f"pred_{m}.parquet")
 
     w = np.array(store["wins"], dtype=np.int8)
     win = float(w.mean()) if len(w) else float("nan")
