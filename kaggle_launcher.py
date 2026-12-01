@@ -22,7 +22,7 @@ import time
 
 REPO_ROOT = os.path.dirname(os.path.abspath(__file__))
 # 公用组件在独立的 kaggle-tools 仓库（../../kaggle-tools），bootstrap 不属于任何业务项目
-KTOOLS = os.path.join(os.path.dirname(REPO_ROOT), "kaggle-tools")
+KTOOLS = os.path.join(os.path.dirname(REPO_ROOT), "kaggle_tools")
 BOOTSTRAP = os.path.join(KTOOLS, "kaggle_bootstrap.py")
 SECRETS = os.path.join(REPO_ROOT, ".codebuddy", "settings.json")   # 已被 .gitignore
 
