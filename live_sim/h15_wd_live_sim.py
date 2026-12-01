@@ -26,6 +26,11 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from live_sim import h10_live_sim as base  # noqa: E402
+from morph import h10_signal as _hs  # noqa: E402
+
+# 对齐 §47.12 确认口径：h10_live_sim 自带的 add_flow 是旧版（有 lg_flow_spot15/60、
+# 缺 lg_flow_divstd15/60），这里换成 h10_signal 现役版本，保证与确认实验同一 49 列特征。
+base.add_flow = _hs.add_flow
 
 try:
     sys.stdout.reconfigure(encoding="utf-8")
