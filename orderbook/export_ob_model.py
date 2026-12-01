@@ -13,8 +13,6 @@
 环境变量：TPD / ROUNDS / SEEDS / ES_FRAC / THR_FRAC / END / PAYOUT / MONTH
 全部参数有默认值，无 env 也能跑。参考：live_sim/export_model.py（K 线版导出器）。
 """
-from __future__ import annotations
-
 import datetime as dt
 import json
 import os
