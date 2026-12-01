@@ -1867,6 +1867,18 @@ PROJECTS["h15wdexp"] = dict(
     env={},
 )
 
+# 2026-12-01：serv00 纯 Python 移植的上线前校验（bt_web/parity_check.py）——
+# REST 抓 5 天 BTCUSDT 1m，polars 口径 kl.build+add_flow vs bt_web.featport 逐位对比，
+# lightgbm Booster.predict vs bt_web.lgb_txt 明文解析器对比，全对输出 PARITY_OK。
+PROJECTS["webparity"] = dict(
+    slug="byh850515/btweb-parity-check",
+    title="Btweb Parity Check",
+    entry="bt_web.parity_check",
+    enable_internet=True,
+    dataset_sources=["byh850515/h15wd-paper-models"],
+    env={},
+)
+
 # 2026-11-29：我们自己的 h10 特征 + 1460 天窗 + es/thr 因果框架，唯一改动=分时段阈值。
 # 新文件独立实现，**不改 h10_signal.py**。SESSION_MODE=0 基线对照 / 1 分时段。
 PROJECTS["h10sess"] = dict(
