@@ -39,6 +39,7 @@ COMPARE_N = 300   # 从最新往回对比多少根 bar
 MODEL_DIR_CANDIDATES = [
     "/kaggle/input/h15wd-paper-models/**/meta.json",
     "/kaggle/input/*/**/meta.json",
+    os.path.join(ROOT, "paper_models", "h15wd", "meta.json"),  # 模型随仓库提交时
 ]
 
 

@@ -1875,7 +1875,7 @@ PROJECTS["webparity"] = dict(
     title="Btweb Parity Check",
     entry="bt_web.parity_check",
     enable_internet=True,
-    dataset_sources=["byh850515/h15wd-paper-models"],
+    dataset_sources=[],
     env={},
 )
 
