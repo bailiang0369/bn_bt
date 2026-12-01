@@ -1881,6 +1881,45 @@ PROJECTS["webparity"] = dict(
     env={},
 )
 
+# 2026-12-01 bt_web 二期格子模型导出（通用导出器 live_sim/export_model.py，参数化）。
+# 口径出处：实验总结 §1 / 详录 §47.12 定稿表。
+PROJECTS["exp_h10"] = dict(          # 现役基线：63.32%@7.4单/天，1460 天窗全周
+    slug="byh850515/btweb-exp-h10",
+    title="Btweb Exp H10",
+    entry="live_sim.export_model",
+    enable_internet=True,
+    dataset_sources=[],
+    env={"EXPORT_CFG": "h10", "SYMBOL": "BTCUSDT", "HORIZON": "10",
+         "WIN_DAYS": "1460", "DAYS_MODE": "all", "TPD": "8", "PAYOUT": "0.82"},
+)
+PROJECTS["exp_h30"] = dict(          # 精品腿：66.09%@1.0单/天，2400 天窗工作日
+    slug="byh850515/btweb-exp-h30",
+    title="Btweb Exp H30",
+    entry="live_sim.export_model",
+    enable_internet=True,
+    dataset_sources=[],
+    env={"EXPORT_CFG": "h30wd", "SYMBOL": "BTCUSDT", "HORIZON": "30",
+         "WIN_DAYS": "2400", "DAYS_MODE": "workday", "TPD": "2", "PAYOUT": "0.853"},
+)
+PROJECTS["exp_eth15"] = dict(        # 第二标的：62.57%@8.1单/天，2400 天窗全周
+    slug="byh850515/btweb-exp-eth15",
+    title="Btweb Exp ETH15",
+    entry="live_sim.export_model",
+    enable_internet=True,
+    dataset_sources=[],
+    env={"EXPORT_CFG": "eth_h15", "SYMBOL": "ETHUSDT", "HORIZON": "15",
+         "WIN_DAYS": "2400", "DAYS_MODE": "all", "TPD": "6", "PAYOUT": "0.838"},
+)
+PROJECTS["exp_h15we"] = dict(        # 周末补充：64.53%@6.6单/天（未确认档，标注 ⚠️）
+    slug="byh850515/btweb-exp-h15we",
+    title="Btweb Exp H15 Weekend",
+    entry="live_sim.export_model",
+    enable_internet=True,
+    dataset_sources=[],
+    env={"EXPORT_CFG": "h15_we", "SYMBOL": "BTCUSDT", "HORIZON": "15",
+         "WIN_DAYS": "2400", "DAYS_MODE": "weekend", "TPD": "6", "PAYOUT": "0.838"},
+)
+
 # 2026-11-29：我们自己的 h10 特征 + 1460 天窗 + es/thr 因果框架，唯一改动=分时段阈值。
 # 新文件独立实现，**不改 h10_signal.py**。SESSION_MODE=0 基线对照 / 1 分时段。
 PROJECTS["h10sess"] = dict(
