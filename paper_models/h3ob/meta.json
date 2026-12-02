@@ -2,7 +2,7 @@
   "cfg": "h3ob",
   "month": "2026-12",
   "month_start_ms": 1796083200000,
-  "valid_until_ms": -62135596800000,
+  "valid_until_ms": 1798761600000,
   "thr": 0.09083397769581775,
   "feats": [
     "ob_f_mid",

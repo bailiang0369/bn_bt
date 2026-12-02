@@ -158,8 +158,8 @@ def main() -> int:
     for i, m in enumerate(models):
         m.save_model(str(OUT / "models" / f"m{i}.txt"), num_iteration=m.best_iteration)
     y, mo = map(int, MONTH.split("-"))
-    valid_until = dt.datetime((y + 1, 1)[mo == 12], (1, mo + 1)[mo < 12], 1,
-                              tzinfo=dt.timezone.utc)
+    ny, nm = (y + 1, 1) if mo == 12 else (y, mo + 1)
+    valid_until = dt.datetime(ny, nm, 1, tzinfo=dt.timezone.utc)
     month_start = dt.datetime(y, mo, 1, tzinfo=dt.timezone.utc)
     meta = dict(
         cfg=CFG, month=MONTH, month_start_ms=int(month_start.timestamp() * 1000),
