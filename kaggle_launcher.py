@@ -1881,6 +1881,20 @@ PROJECTS["webparity"] = dict(
     env={},
 )
 
+# 2026-12-02：订单簿特征 PARITY（bt_web/ob_parity_check.py）——data-2026-11 日包
+# band+mid 重放 bt_web.ob_live（Book/l1_row/Roller/build）vs bn_hisdata 参照链
+# （build_l1/build_l2/_cross）与 ob-dataset-vol8 发布值逐位对比 + h3ob 端到端 Δp。
+# CPU 即可（纯 Python 重放 + polars 参照）。
+PROJECTS["obparity"] = dict(
+    slug="byh850515/btweb-ob-parity",
+    title="Btweb OB Parity",
+    entry="bt_web.ob_parity_check",
+    enable_internet=True,
+    dataset_sources=[],
+    env={},
+    repos="bn_bt,bt-web,bn_hisdata",
+)
+
 # 2026-12-01 bt_web 二期格子模型导出（通用导出器 live_sim/export_model.py，参数化）。
 # 口径出处：实验总结 §1 / 详录 §47.12 定稿表。
 PROJECTS["exp_h10"] = dict(          # 现役基线：63.32%@7.4单/天，1460 天窗全周
@@ -2282,7 +2296,7 @@ def stage(project, overrides=None):
     # 因此把入口直接注入 bootstrap 副本首行（环境变量），确保入口随 code_file 一起上传。
     boot = open(BOOTSTRAP, encoding="utf-8").read()
     lines = ["import os as _os", f'_os.environ["KAGGLE_ENTRY"] = {cfg["entry"]!r}',
-             '_os.environ["KAGGLE_REPOS"] = "bn_bt"']
+             f'_os.environ["KAGGLE_REPOS"] = {cfg.get("repos", "bn_bt")!r}']
     env = dict(cfg.get("env", {}))
     env.update(overrides or {})      # --set K=V：临时覆盖，不用改配置就能跑 smoke
     # 密钥只从本地 .codebuddy/settings.json 读（该目录被 .gitignore 忽略），绝不写进仓库
