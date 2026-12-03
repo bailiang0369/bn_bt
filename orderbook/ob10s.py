@@ -358,6 +358,18 @@ def main() -> None:
     log(f"(bucket,key) 聚合 {bin_agg.height:,} 行 | mid {mid_all.height:,} 行")
     del aggs, mids
 
+    # 诊断：pivot 前查 key 编码是否唯一的 (bucket, k)
+    _chk = bin_agg.with_columns(
+        (pl.when((pl.col("key") // 8) == 0).then(pl.lit("bid"))
+         .otherwise(pl.lit("ask")) + "_" +
+         (pl.col("key") % 8).cast(pl.Utf8).replace_strict(
+             {str(i): n for i, n in enumerate(BIN_NAMES)})).alias("_k"))
+    _dup = _chk.group_by(["bucket", "_k"]).agg(pl.len().alias("c")).filter(pl.col("c") > 1)
+    log(f"pivot 前 (bucket,k) 重复组={_dup.height}（应为 0），key 范围="
+        f"{bin_agg['key'].min()}..{bin_agg['key'].max()}")
+    if _dup.height:
+        log(f"重复样例: {_dup.head(3).to_dicts()}")
+
     # -------------------------------------------- L1 宽表（照搬 build_l1 后半段）
     l1f = _pivot_bins(bin_agg, BIN_NAMES).join(mid_all, on="bucket", how="left")
     st_tot = _side_totals(bin_agg)
