@@ -349,7 +349,11 @@ def main() -> None:
             break
     if not aggs:
         raise SystemExit("没取到任何事件流数据")
-    bin_agg = pl.concat(aggs).sort(["bucket", "key"])
+    # 相邻小时文件在边界分钟重叠 → 同一 (bucket,key) 会有多份；按官方 _MERGE 聚合
+    from ob_features import _MERGE
+    bin_agg = (pl.concat(aggs).lazy().group_by(["bucket", "key"]).agg(_MERGE)
+               .collect().sort(["bucket", "key"])
+               .with_columns(pl.col("n").cast(pl.Int32)))
     mid_all = pl.concat(mids).sort("bucket").unique(subset=["bucket"], keep="last")
     log(f"(bucket,key) 聚合 {bin_agg.height:,} 行 | mid {mid_all.height:,} 行")
     del aggs, mids
