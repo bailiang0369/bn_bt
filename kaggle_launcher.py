@@ -1881,6 +1881,18 @@ PROJECTS["webparity"] = dict(
     env={},
 )
 
+# 2026-12-03：多模型 K 线 parity 校验（MODEL/CT_FROM 可选 env）。
+# bootstrap 同时 clone bt-web + bn_bt 到 /tmp/bt-web 和 /tmp/bn_bt（parity_check.py 默认路径）。
+PROJECTS["klparity"] = dict(
+    slug="byh850515/kl-parity-v1",
+    title="KL Parity Multi-Model v1",
+    entry="bt_web.parity_check",
+    enable_internet=True,
+    dataset_sources=[],
+    repos="bt-web,bn_bt",
+    env={"MODEL": "h15wd", "CT_FROM": "2026-12-01"},
+)
+
 # 2026-12-02：订单簿特征 PARITY（bt_web/ob_parity_check.py）——data-2026-11 日包
 # band+mid 重放 bt_web.ob_live（Book/l1_row/Roller/build）vs bn_hisdata 参照链
 # （build_l1/build_l2/_cross）与 ob-dataset-vol8 发布值逐位对比 + h3ob 端到端 Δp。
