@@ -312,6 +312,16 @@ def main() -> None:
               .with_columns((pl.col("sc") * 8 + pl.col("b")).cast(pl.Int16).alias("key")))
         return lf.group_by(["bucket", "key"]).agg(_AGG).collect()
 
+    # 快速重评估：已有 10s 特征 parquet 时跳过 R2 下载（46MB，kernel output/dataset）
+    feat_path = os.environ.get("FEAT_PATH", "").strip()
+    if feat_path and Path(feat_path).exists():
+        log(f"FEAT_PATH 模式：直接读 {feat_path}，跳过下载与特征构建")
+        df = pl.read_parquet(feat_path).sort("close_time")
+        cols = [c for c in df.columns if c.startswith("ob_") and c != "ob_mid"]
+        log(f"载入 {df.height:,} 行 × {len(cols)} 列特征")
+        _train_eval(df, cols)
+        return
+
     rec_fn = patched_reconstruct()
     cl, bucket_name = make_client(api_key)
     t_cli = time.time()
@@ -463,41 +473,56 @@ def main() -> None:
         log("smoke：特征算通，跳过训练")
         return
 
-    # ------------------------------------------- block 切分（3 分钟一组防泄漏）
+    _train_eval(data, cols)
+    log("DONE")
+
+
+def _train_eval(data: pl.DataFrame, cols: list[str]) -> None:
+    """切分 + 训练 + 评估。支持 SPLIT=temporal(默认,时序) / random_block(旧口径)。
+
+    时序切分按 3 分钟 block 排序后顺序切：block 粒度保证相邻 block 标签窗口不重叠
+    （horizon=3min，block=3min），同时保持 train→val→test 时间先后，防止分布漂移
+    造成的虚假高 AUC。随机 block 模式保留为对照（旧结果 0.607 的来源）。
+    """
     blk = (data["close_time"].to_numpy() // (HORIZON * 60_000)).astype(np.int64)
-    ublk = np.unique(blk)
-    rng = np.random.default_rng(42)
-    rng.shuffle(ublk)
+    ublk = np.unique(blk)   # np.unique 已升序
+    split_mode = os.environ.get("SPLIT", "temporal").strip().lower()
+    if split_mode == "random_block":
+        rng = np.random.default_rng(42)
+        rng.shuffle(ublk)
     ntr, nva = int(len(ublk) * 0.64), int(len(ublk) * 0.16)
     tr_b, va_b, te_b = set(ublk[:ntr]), set(ublk[ntr:ntr + nva]), set(ublk[ntr + nva:])
     is_tr = np.isin(blk, list(tr_b))
     is_va = np.isin(blk, list(va_b))
     is_te = np.isin(blk, list(te_b))
-    tr, va, te = data.filter(pl.Series(is_tr)), data.filter(pl.Series(is_va)), data.filter(pl.Series(is_te))
+    tr, va, te = (data.filter(pl.Series(is_tr)), data.filter(pl.Series(is_va)),
+                  data.filter(pl.Series(is_te)))
     ytr, yva, yte = (tr["target"].to_numpy().astype(int),
                      va["target"].to_numpy().astype(int),
                      te["target"].to_numpy().astype(int))
-    dtr = (tr["close_time"].to_numpy() // 86_400_000)
-    dva = (va["close_time"].to_numpy() // 86_400_000)
-    dte = (te["close_time"].to_numpy() // 86_400_000)
-    log(f"block 切分 train={tr.height:,} val={va.height:,} test={te.height:,}")
+    dva, dte = (va["close_time"].to_numpy() // 86_400_000,
+                te["close_time"].to_numpy() // 86_400_000)
+    log(f"切分 mode={split_mode}: train={tr.height:,} val={va.height:,} test={te.height:,}")
 
-    out = {}
-    for name, use_cols in (("l1_all", cols),):
+    for name, use_cols, yy in (
+        ("l1_all", cols, None),
+        ("shuffle_target", cols, "shuffle"),   # 对照：标签打乱，AUC 应 ≈0.5
+    ):
+        y_use = (np.random.default_rng(123).permutation(ytr) if yy == "shuffle" else ytr)
         pva = np.zeros(va.height)
         pte = np.zeros(te.height)
         for seed in SEEDS:
-            m = fit(matrix(tr, use_cols), ytr, use_cols, matrix(va, use_cols), yva, seed=seed)
+            m = fit(matrix(tr, use_cols), y_use, use_cols,
+                    matrix(va, use_cols), yva, seed=seed)
             pva += m.predict(matrix(va, use_cols)) / len(SEEDS)
             pte += m.predict(matrix(te, use_cols)) / len(SEEDS)
             log(f"[{name}] seed={seed} best_iter={m.best_iteration}")
         auc_va, auc_te = roc_auc_score(yva, pva), roc_auc_score(yte, pte)
         w_va = report(f"{name} val", pva - 0.5, yva, dva)
         w_te = report(f"{name} test", pte - 0.5, yte, dte)
-        log(f"SUMMARY step={STEP_MS}ms {name}: AUC val={auc_va:.4f} test={auc_te:.4f} "
+        log(f"SUMMARY split={split_mode} step={STEP_MS}ms {name}: "
+            f"AUC val={auc_va:.4f} test={auc_te:.4f} "
             f"@日均{TARGET_TPD} val={w_va*100:.2f}% test={w_te*100:.2f}%")
-        out[name] = dict(variant=name, score=pte - 0.5, y=yte, days=dte)
-    log("DONE")
 
 
 if __name__ == "__main__":

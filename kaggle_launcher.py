@@ -1899,15 +1899,16 @@ PROJECTS["obparity"] = dict(
 # 验证更密快照 vs 分钟末快照是否有可测增量。mid→mid 标签，3 分钟 block 切分防泄漏。
 # 走 R2 原始事件流（CHD_API_KEY），CPU 即可；先 9 月 smoke，再扩 3 月。
 PROJECTS["ob10s"] = dict(
-    slug="byh850515/btcusdt-ob-10s-v3",
-    title="BTCUSDT OB 10s V3",
+    slug="byh850515/btcusdt-ob-10s-v4",
+    title="BTCUSDT OB 10s V4",
     entry="orderbook.ob10s",
     enable_internet=True,
     dataset_sources=[],
     secrets=["CHD_API_KEY"],
     env={"MONTH": "2026-09", "STEP_MS": "10000", "HORIZON": "3",
          "SEEDS": "42,43,44,45,46", "TARGET_TPD": "15", "ROUNDS": "600",
-         "MAX_HOURS": "6", "OUT": "/kaggle/working/ob10s_smoke.parquet"},
+         "MAX_HOURS": "6", "SPLIT": "temporal",
+         "OUT": "/kaggle/working/ob10s_smoke.parquet"},
     repos="bn_bt,bn_hisdata",
 )
 
