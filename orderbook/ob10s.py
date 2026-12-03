@@ -257,6 +257,7 @@ def main() -> None:
     if not api_key:
         raise SystemExit("缺 CHD_API_KEY（.codebuddy/settings.json → launcher 注入）")
 
+    ensure_chd()   # 把 bn_hisdata/orderbook 与 features 加入 sys.path
     y, m = (int(x) for x in MONTH.split("-"))
     a = ddate(y, m, 1)
     b = ddate(y + (m == 12), m % 12 + 1, 1)
