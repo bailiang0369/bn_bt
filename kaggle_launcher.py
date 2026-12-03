@@ -1884,7 +1884,7 @@ PROJECTS["webparity"] = dict(
 # 2026-12-03：多模型 K 线 parity 校验（MODEL/CT_FROM 可选 env）。
 # bootstrap 同时 clone bt-web + bn_bt 到 /tmp/bt-web 和 /tmp/bn_bt（parity_check.py 默认路径）。
 PROJECTS["klparity"] = dict(
-    slug="byh850515/kl-parity-v1",
+    slug="byh850515/kl-parity-multi-model-v1",
     title="KL Parity Multi-Model v1",
     entry="bt_web.parity_check",
     enable_internet=True,
