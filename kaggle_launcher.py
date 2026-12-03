@@ -1912,6 +1912,17 @@ PROJECTS["ob10s"] = dict(
     repos="bn_bt,bn_hisdata",
 )
 
+# 2026-12-03：标签口径判别（发布版 184 列分钟数据，只换锚/结算价字段）
+PROJECTS["oblabel"] = dict(
+    slug="byh850515/btcusdt-ob-label-check",
+    title="BTCUSDT OB Label Check",
+    entry="orderbook.ob_label_check",
+    enable_internet=True,
+    dataset_sources=[],
+    env={"MONTH": "2026-09", "SEEDS": "42,43,44,45,46",
+         "ROUNDS": "600", "SPLIT": "temporal", "TARGET_TPD": "15"},
+)
+
 # 2026-12-01 bt_web 二期格子模型导出（通用导出器 live_sim/export_model.py，参数化）。
 # 口径出处：实验总结 §1 / 详录 §47.12 定稿表。
 PROJECTS["exp_h10"] = dict(          # 现役基线：63.32%@7.4单/天，1460 天窗全周
