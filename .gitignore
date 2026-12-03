@@ -4,3 +4,5 @@ tmp/
 __pycache__/
 *.pyc
 .codebuddy/
+/kaggle_out/
+/paper_models/*.log
