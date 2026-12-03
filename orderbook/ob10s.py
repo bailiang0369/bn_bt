@@ -270,7 +270,7 @@ def main() -> None:
     ms1 = int(datetime(y + (m == 12), m % 12 + 1, 1,
                        tzinfo=timezone.utc).timestamp() * 1000)
     log(f"{MONTH} 天={len(days)} step={STEP_MS}ms horizon={HORIZON}m seeds={SEEDS} "
-        f"[ver=2026-12-03b]")
+        f"[ver=2026-12-03c]")
 
     from ob_features import (_bin_expr, _AGG, BIN_EDGES, BIN_NAMES,
                              SIGMA_FLOOR, _pivot_bins, _side_totals)
