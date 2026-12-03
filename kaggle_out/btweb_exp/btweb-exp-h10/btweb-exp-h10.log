@@ -1,0 +1,29 @@
+[{"stream_name":"stderr","time":1.126295988,"data":"Cloning into '/tmp/bn_bt'...\n"}
+,{"stream_name":"stdout","time":16.991963944,"data":"[    4.5s] release vision-base: 14 个资产\n"}
+,{"stream_name":"stdout","time":16.993995402,"data":"[    4.5s] 下载 BTCUSDT_1m_klines_2020.parquet 27.9 MB[api]\n"}
+,{"stream_name":"stdout","time":17.669635166,"data":"[    5.2s] 下载 BTCUSDT_1m_klines_2021.parquet 28.4 MB[api]\n"}
+,{"stream_name":"stdout","time":18.154390697,"data":"[    5.7s] 下载 BTCUSDT_1m_klines_2022.parquet 26.0 MB[api]\n"}
+,{"stream_name":"stdout","time":18.633382212,"data":"[    6.1s] 下载 BTCUSDT_1m_klines_2023.parquet 25.3 MB[api]\n"}
+,{"stream_name":"stdout","time":19.0769842,"data":"[    6.6s] 下载 BTCUSDT_1m_klines_2024.parquet 26.1 MB[api]\n"}
+,{"stream_name":"stdout","time":19.554038807,"data":"[    7.1s] 下载 BTCUSDT_1m_klines_2025.parquet 26.3 MB[api]\n"}
+,{"stream_name":"stdout","time":19.996634319,"data":"[    7.5s] 下载 BTCUSDT_1m_klines_2026.parquet 23.8 MB[api]\n"}
+,{"stream_name":"stdout","time":21.898216116,"data":"[    5.2s] K 线原始 3,632,227 行 | 列=['close_time', 'open', 'high', 'low', 'close', 'um_buy_vol', 'um_sell_vol', 'um_count', 'spot_open', 'spot_high', 'spot_low', 'spot_close', 'spot_buy_vol', 'spot_sell_vol', 'spot_count']\n"}
+,{"stream_name":"stdout","time":21.898253837,"data":"[    5.2s] 原始 K 线加载完成，开始构造特征\n"}
+,{"stream_name":"stdout","time":24.347494652,"data":"[    7.6s] [all] 过滤后 3,632,227 行\n"}
+,{"stream_name":"stdout","time":27.592361737,"data":"[   10.8s] 导出目标月 2026-12（数据最后月 2026-11），月起点 ms=1796083200000\n"}
+,{"stream_name":"stdout","time":27.597607674,"data":"[   10.9s] 特征 49 列 | train 1,784,498 / es 104,971 / thr 209,941\n"}
+,{"stream_name":"stdout","time":73.496764736,"data":"[   56.8s] seed 42 训练完成 best_iter=55\n"}
+,{"stream_name":"stdout","time":122.54247521,"data":"[  105.8s] seed 43 训练完成 best_iter=70\n"}
+,{"stream_name":"stdout","time":175.449643631,"data":"[  158.7s] seed 44 训练完成 best_iter=82\n"}
+,{"stream_name":"stdout","time":242.634952787,"data":"[  225.9s] seed 45 训练完成 best_iter=128\n"}
+,{"stream_name":"stdout","time":278.094278645,"data":"[  261.3s] seed 46 训练完成 best_iter=29\n"}
+,{"stream_name":"stdout","time":278.102642153,"data":"[  261.4s] thr=0.10000 | thr 段触发 1167 单 / 胜率 62.72%（段内参考）\n"}
+,{"stream_name":"stdout","time":278.104000602,"data":"[  261.4s] meta.json / 5 个模型已写入 /kaggle/working/h10\n"}
+,{"stream_name":"stdout","time":278.104022576,"data":"DONE\n"}
+,{"stream_name":"stderr","time":281.802027511,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":281.802059229,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":282.080871106,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":282.080899313,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":282.97949075,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":284.15276692,"data":"[NbConvertApp] Writing 290206 bytes to __results__.html\n"}
+]

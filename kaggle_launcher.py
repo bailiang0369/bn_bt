@@ -1895,6 +1895,22 @@ PROJECTS["obparity"] = dict(
     repos="bn_bt,bt-web,bn_hisdata",
 )
 
+# 2026-12-03：10s 盘口快照实验（orderbook/ob10s.py）——事件合约任意时刻开单，
+# 验证更密快照 vs 分钟末快照是否有可测增量。mid→mid 标签，3 分钟 block 切分防泄漏。
+# 走 R2 原始事件流（CHD_API_KEY），CPU 即可；先 9 月 smoke，再扩 3 月。
+PROJECTS["ob10s"] = dict(
+    slug="byh850515/btcusdt-ob-10s",
+    title="BTCUSDT OB 10s Snapshots",
+    entry="orderbook.ob10s",
+    enable_internet=True,
+    dataset_sources=[],
+    secrets=["CHD_API_KEY"],
+    env={"MONTH": "2026-09", "STEP_MS": "10000", "HORIZON": "3",
+         "SEEDS": "42,43,44,45,46", "TARGET_TPD": "15", "ROUNDS": "600",
+         "MAX_HOURS": "6", "OUT": "/kaggle/working/ob10s_smoke.parquet"},
+    repos="bn_bt,bn_hisdata",
+)
+
 # 2026-12-01 bt_web 二期格子模型导出（通用导出器 live_sim/export_model.py，参数化）。
 # 口径出处：实验总结 §1 / 详录 §47.12 定稿表。
 PROJECTS["exp_h10"] = dict(          # 现役基线：63.32%@7.4单/天，1460 天窗全周
