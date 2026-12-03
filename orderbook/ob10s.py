@@ -62,6 +62,10 @@ BAND = 0.003
 RAW_DIR = Path("/tmp/ob10s_raw")
 CHD_DIR = Path("/tmp/bn_hisdata")
 CHD_REPO = "https://github.com/bailiang0369/bn_hisdata"
+# bootstrap 只把仓库根加入 sys.path，ob_features 在 features/ 子目录——顶层直接加
+for _p in ("/tmp/bn_hisdata/features", "/tmp/bn_hisdata/orderbook"):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 T = time.time()
 ZST_CUTOVER = "2026-08-19"
 
@@ -265,7 +269,8 @@ def main() -> None:
     ms0 = int(datetime(y, m, 1, tzinfo=timezone.utc).timestamp() * 1000)
     ms1 = int(datetime(y + (m == 12), m % 12 + 1, 1,
                        tzinfo=timezone.utc).timestamp() * 1000)
-    log(f"{MONTH} 天={len(days)} step={STEP_MS}ms horizon={HORIZON}m seeds={SEEDS}")
+    log(f"{MONTH} 天={len(days)} step={STEP_MS}ms horizon={HORIZON}m seeds={SEEDS} "
+        f"[ver=2026-12-03b]")
 
     from ob_features import (_bin_expr, _AGG, BIN_EDGES, BIN_NAMES,
                              SIGMA_FLOOR, _pivot_bins, _side_totals)
