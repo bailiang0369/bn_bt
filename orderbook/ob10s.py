@@ -266,10 +266,51 @@ def main() -> None:
                        tzinfo=timezone.utc).timestamp() * 1000)
     log(f"{MONTH} 天={len(days)} step={STEP_MS}ms horizon={HORIZON}m seeds={SEEDS}")
 
+    from ob_features import (_bin_expr, _AGG, BIN_EDGES, BIN_NAMES,
+                             SIGMA_FLOOR, _pivot_bins, _side_totals)
+
+    # sigma 窗口：现役 30 个 1m 收益 = 30 分钟；10s 下需 180 个收益覆盖同一时段。
+    sigma_n = max(2, int(30 * 60_000 / STEP_MS))
+    log(f"sigma 窗口：{sigma_n} 个 {STEP_MS//1000}s 收益 = 30 分钟（对齐现役）")
+
+    def _sigma_for_hour(hour_mid: pl.DataFrame, hist_mid: list[dict]) -> pl.DataFrame:
+        """增量 sigma：用前 sigma_n+1 个 mid + 本小时 mid 序列算 rolling_std(sigma_n).shift(1)。
+
+        只需历史中最后 sigma_n+1 个点（30 分钟），无需全月中位数预计算——
+        开头不足的点用 SIGMA_FLOOR 兜底（现役用全月中位数，仅影响开头 ~180 行）。
+        """
+        hist = pl.DataFrame(hist_mid[-(sigma_n + 1):]) if hist_mid else pl.DataFrame(
+            {"bucket": pl.Series([], dtype=pl.Int64), "mid": pl.Series([], dtype=pl.Float64)})
+        allm = pl.concat([hist, hour_mid.select("bucket", "mid")]).sort("bucket").unique(
+            subset=["bucket"], keep="last")
+        s = (allm.with_columns(
+                (pl.col("mid") / pl.col("mid").shift(1)).log().mul(1e4).alias("r"))
+             .with_columns(pl.col("r").rolling_std(sigma_n).shift(1).alias("sigma"))
+             .filter(pl.col("bucket") >= hour_mid["bucket"].min()))
+        med = s["sigma"].median()
+        if med is None or not med > 0:
+            med = SIGMA_FLOOR
+        return s.select("bucket", "sigma").with_columns(
+            pl.col("sigma").fill_null(med).clip(lower_bound=SIGMA_FLOOR))
+
+    def _bin_agg_hour(band: pl.DataFrame, sigma: pl.DataFrame) -> pl.DataFrame:
+        """一小时的 band → (bucket, key) bin 聚合（照搬 ob_features._AGG）。"""
+        lf = (band.lazy()
+              .with_columns(
+                  pl.when(pl.col("side") == "ask").then(1).otherwise(0)
+                  .cast(pl.Int8).alias("sc"),
+                  (((pl.col("px") - pl.col("mid")) / pl.col("mid")) * 1e4).abs().alias("d_bps"))
+              .join(sigma.lazy(), on="bucket", how="left")
+              .with_columns((pl.col("d_bps") / pl.col("sigma")).alias("scal"))
+              .with_columns(_bin_expr(pl.col("scal"), BIN_EDGES).alias("b"))
+              .with_columns((pl.col("sc") * 8 + pl.col("b")).cast(pl.Int16).alias("key")))
+        return lf.group_by(["bucket", "key"]).agg(_AGG).collect()
+
     rec_fn = patched_reconstruct()
     cl, bucket_name = make_client(api_key)
     t_cli = time.time()
-    bands, mids = [], []
+    aggs, mids = [], []
+    hist_mid: list[dict] = []
     done = miss = 0
     for day in days:
         for hour in range(24):
@@ -287,54 +328,85 @@ def main() -> None:
                 band, mb = hour_band_mid(p, rec_fn, STEP_MS)
             finally:
                 drop(p)
-            if band.height:
-                bands.append(band)
-                mids.append(mb)
-                done += 1
+            if not band.height:
+                continue
+            sigma = _sigma_for_hour(mb, hist_mid)
+            agg = _bin_agg_hour(band, sigma)
+            aggs.append(agg)
+            mids.append(mb)
+            hist_mid.extend(mb.select("bucket", "mid").to_dicts())
+            done += 1
             if done and done % 24 == 0:
-                log(f"{done} 小时（缺 {miss}）band 行={sum(x.height for x in bands):,}")
+                log(f"{done} 小时（缺 {miss}）agg 行={sum(x.height for x in aggs):,} "
+                    f"mid={sum(x.height for x in mids):,}")
         if MAX_HOURS and done >= MAX_HOURS:
             break
-    if not bands:
+    if not aggs:
         raise SystemExit("没取到任何事件流数据")
-    band_all = pl.concat(bands).sort("bucket")
+    bin_agg = pl.concat(aggs).sort(["bucket", "key"])
     mid_all = pl.concat(mids).sort("bucket").unique(subset=["bucket"], keep="last")
-    log(f"10s band {band_all.height:,} 行 | mid {mid_all.height:,} 行")
-    del bands, mids
+    log(f"(bucket,key) 聚合 {bin_agg.height:,} 行 | mid {mid_all.height:,} 行")
+    del aggs, mids
 
-    # ------------------------------------------------------ L1（复用官方口径）
-    from ob_features import build_l1, BIN_EDGES, BIN_NAMES, SIGMA_WINDOW, SIGMA_FLOOR
-    # sigma 换算：训练侧 30 个 1m 收益 → step_ms 下的 N 个收益（覆盖同样 30 分钟）
-    sigma_n = max(2, int(30 * 60_000 / STEP_MS))
-    log(f"sigma 窗口：{sigma_n} 个 {STEP_MS // 1000}s 收益 = 30 分钟")
+    # -------------------------------------------- L1 宽表（照搬 build_l1 后半段）
+    l1f = _pivot_bins(bin_agg, BIN_NAMES).join(mid_all, on="bucket", how="left")
+    st_tot = _side_totals(bin_agg)
+    for sc, s in ((0, "bid"), (1, "ask")):
+        l1f = l1f.join(
+            st_tot.filter(pl.col("sc") == sc).select(
+                "bucket",
+                pl.col("q").alias(f"ob_q_{s}"), pl.col("n").alias(f"ob_n_{s}"),
+                pl.col("qx").alias(f"_qx_{s}"), pl.col("q2").alias(f"_q2_{s}"),
+                pl.col("q_max").alias(f"ob_qmax_{s}"),
+                pl.col("q_max_dist_bps").alias(f"ob_qmax_dist_bps_{s}")),
+            on="bucket", how="left")
+    qb, qa = pl.col("ob_q_bid"), pl.col("ob_q_ask")
 
-    # 手工做 L1（build_l1 读文件，这里 band/mid 已在内存；核心逻辑照搬 ob_features）
-    def _sigma_from_mid(mid: pl.DataFrame) -> pl.DataFrame:
-        s = (mid.sort("bucket").select("bucket", "mid")
-             .with_columns((pl.col("mid") / pl.col("mid").shift(1)).log().mul(1e4).alias("r"))
-             .with_columns(pl.col("r").rolling_std(sigma_n).shift(1).alias("sigma"))
-             .select("bucket", "sigma"))
-        med = s["sigma"].median()
-        if med is None or not med > 0:
-            raise SystemExit("sigma 全空")
-        return s.with_columns(pl.col("sigma").fill_null(med).clip(lower_bound=SIGMA_FLOOR))
+    def q(side: str, bins: tuple[str, ...]) -> pl.Expr:
+        return pl.sum_horizontal([pl.col(f"ob_q_{side}_{b}") for b in bins])
 
-    sigma = _sigma_from_mid(mid_all)
-    # 用官方 build_l1 的聚合：临时写 parquet 再读（简单可靠，避免重复实现）
-    tmpd = Path("/tmp/ob10s_stage")
-    tmpd.mkdir(parents=True, exist_ok=True)
-    bp = tmpd / "band.parquet"
-    mp = tmpd / "mid.parquet"
-    band_all.write_parquet(bp)
-    mid_all.write_parquet(mp)
-    del band_all
-    # 注意：build_l1 内部 SIGMA_WINDOW=30 固定（30 个 step 收益），10s 下 = 5 分钟，
-    # 与现役 1m 快照的 30 分钟 σ 口径不同——这是「新特征」实验，接受口径差异。
-    # smoke 只验证链路通、标签方向对；扩 3 月时如需可比再对齐 σ 窗口。
-    l1f = build_l1(bp, mp, bin_mode="vol8")
-    log(f"L1(futures): {l1f.height:,} 行 × {l1f.width} 列（σ=30×{STEP_MS//1000}s="
-        f"{30*STEP_MS//60000}分钟，现役=30分钟，口径不同）")
-    del sigma
+    near, upto, far = BIN_NAMES[:2], BIN_NAMES[:3], BIN_NAMES[3:]
+    l1f = l1f.with_columns(
+        (pl.col("spread") / pl.col("mid") * 1e4).alias("ob_spread_bps"),
+        ((qb - qa) / (qb + qa)).alias("ob_obi_total"),
+        ((pl.col("ob_q_bid_v0") - pl.col("ob_q_ask_v0"))
+         / (pl.col("ob_q_bid_v0") + pl.col("ob_q_ask_v0"))).alias("ob_obi_v0"),
+        ((q("bid", near) - q("ask", near)) / (q("bid", near) + q("ask", near)))
+        .alias("ob_obi_near"),
+        ((q("bid", far) - q("ask", far)) / (q("bid", far) + q("ask", far)))
+        .alias("ob_obi_far"),
+        (((pl.col("_qx_ask") / qa) * qb + (pl.col("_qx_bid") / qb) * qa) / (qb + qa)
+         - pl.col("mid")).truediv(pl.col("mid")).mul(1e4).alias("ob_wmid_bps"),
+        (10.0 / q("bid", upto)).alias("ob_impact_bid_bps_per_btc"),
+        (10.0 / q("ask", upto)).alias("ob_impact_ask_bps_per_btc"),
+        (q("bid", near) / qb).alias("ob_depth_conc_bid"),
+        (q("ask", near) / qa).alias("ob_depth_conc_ask"),
+        (pl.col("ob_n_bid") / pl.col("ob_n_ask")).alias("ob_levels_ratio"),
+        (qb / pl.col("ob_n_bid")).alias("ob_qmean_bid"),
+        (qa / pl.col("ob_n_ask")).alias("ob_qmean_ask"),
+        (pl.col("_q2_bid") / qb**2).alias("ob_hhi_bid"),
+        (pl.col("_q2_ask") / qa**2).alias("ob_hhi_ask"),
+        (pl.col("ob_qmax_bid") * pl.col("ob_n_bid") / qb).alias("ob_qmax_ratio_bid"),
+        (pl.col("ob_qmax_ask") * pl.col("ob_n_ask") / qa).alias("ob_qmax_ratio_ask"),
+        ((pl.col("_q2_bid") / pl.col("ob_n_bid")
+          - (qb / pl.col("ob_n_bid"))**2).sqrt()
+         / (qb / pl.col("ob_n_bid"))).alias("ob_qcv_bid"),
+        ((pl.col("_q2_ask") / pl.col("ob_n_ask")
+          - (qa / pl.col("ob_n_ask"))**2).sqrt()
+         / (qa / pl.col("ob_n_ask"))).alias("ob_qcv_ask"),
+    ).with_columns(
+        (pl.col("ob_obi_far") - pl.col("ob_obi_near")).alias("ob_obi_tilt"),
+        ((pl.col("ob_impact_bid_bps_per_btc") - pl.col("ob_impact_ask_bps_per_btc"))
+         / (pl.col("ob_impact_bid_bps_per_btc")
+            + pl.col("ob_impact_ask_bps_per_btc"))).alias("ob_impact_imb"),
+    ).with_columns(
+        (pl.col("bucket") + STEP_MS).alias("close_time"),
+        pl.col("mid").alias("ob_mid"),
+    ).drop(["bucket", "mid", "_qx_bid", "_qx_ask", "_q2_bid", "_q2_ask"])
+    # cast（ob_mid 保持 f64，其余 f32，与训练侧一致）
+    l1f = l1f.with_columns([pl.col(c).cast(pl.Float32) for c in l1f.columns
+                            if c not in ("close_time", "ob_mid")])
+    log(f"L1(futures): {l1f.height:,} 行 × {l1f.width} 列（σ=180×10s=30分钟，对齐现役）")
 
     # ------------------------------------------------------- L2 滚动 + 标签
     from ob_rolling import build_l2, _reindex
