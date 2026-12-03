@@ -78,13 +78,13 @@ def main() -> None:
 
     d = (ob.filter((pl.col("close_time") >= ms0) & (pl.col("close_time") < ms1))
          .join(kl, on="close_time", how="left")
-         .filter(pl.col("k_close").is_not_null() & pl.col("ob_mid").is_not_null())
+         .filter(pl.col("k_close").is_not_null() & pl.col("ob_f_mid").is_not_null())
          .sort("close_time"))
-    cols = [c for c in d.columns if c.startswith("ob_") and c != "ob_mid"]
+    cols = [c for c in d.columns if c.startswith("ob_")]   # 全部 184 列（含 ob_f_mid）
     log(f"样本 {d.height:,} 行 × {len(cols)} 列")
 
     # 未来 H 分钟的 ob_mid / k_close（key 减 H*60000 后 join 到 t 行）
-    for nm, src in (("f_mid", "ob_mid"), ("f_close", "k_close")):
+    for nm, src in (("f_mid", "ob_f_mid"), ("f_close", "k_close")):
         fut = d.select((pl.col("close_time") - H * 60_000).alias("close_time"),
                        pl.col(src).alias(nm))
         d = d.join(fut, on="close_time", how="left")
@@ -93,8 +93,8 @@ def main() -> None:
     # 标签口径
     d = d.with_columns([
         (pl.col("f_close") > pl.col("k_close")).cast(pl.Int8).alias("y_close_close"),
-        (pl.col("f_mid") > pl.col("ob_mid")).cast(pl.Int8).alias("y_mid_mid"),
-        (pl.col("f_close") > pl.col("ob_mid")).cast(pl.Int8).alias("y_mid_close"),
+        (pl.col("f_mid") > pl.col("ob_f_mid")).cast(pl.Int8).alias("y_mid_mid"),
+        (pl.col("f_close") > pl.col("ob_f_mid")).cast(pl.Int8).alias("y_mid_close"),
         (pl.col("f_mid") > pl.col("k_close")).cast(pl.Int8).alias("y_close_mid"),
     ])
     log("标签正类率: " + ", ".join(

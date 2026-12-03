@@ -1914,8 +1914,8 @@ PROJECTS["ob10s"] = dict(
 
 # 2026-12-03：标签口径判别（发布版 184 列分钟数据，只换锚/结算价字段）
 PROJECTS["oblabel"] = dict(
-    slug="byh850515/btcusdt-ob-label-check",
-    title="BTCUSDT OB Label Check",
+    slug="byh850515/btcusdt-ob-label-check-v2",
+    title="BTCUSDT OB Label Check V2",
     entry="orderbook.ob_label_check",
     enable_internet=True,
     dataset_sources=[],
